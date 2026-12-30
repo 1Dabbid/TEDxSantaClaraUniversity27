@@ -113,7 +113,7 @@ function foldLine(line: string): string {
   return [...pieces, piece].join('\r\n');
 }
 
-/** The .ics file. */
+/** The .ics file. No METHOD line: that marks an invitation sent by an organizer, and would have to name one (RFC 5546). */
 export function calendarFile(e: CalendarEvent): string {
   const type = e.allDay ? ';VALUE=DATE' : '';
   return [
@@ -121,7 +121,6 @@ export function calendarFile(e: CalendarEvent): string {
     'VERSION:2.0',
     `PRODID:-//${SITE_NAME}//Event//EN`,
     'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${e.uid}`,
     `DTSTAMP:${e.stamp}`,

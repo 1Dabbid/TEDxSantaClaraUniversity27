@@ -156,6 +156,7 @@ Go through this once after step d, and again whenever the team changes hands.
 
 - [ ] `https://fineprint.tedxscu.com` loads over HTTPS; `http://` and the `*.vercel.app` URL redirect to it (see "Search engines and preview URLs").
 - [ ] **Real iPhone, Safari**: home page scrolls smoothly, the menu opens and closes, the 3D scene appears after a moment (or the static design shows on Low Power Mode / Reduce Motion), no sideways scrolling, Tickets button works.
+- [ ] **Add to calendar** on /schedule, on the iPhone and once more after opening the page from a link in Instagram: "Apple or Outlook" offers to add the event (Instagram's own browser may do nothing here; that is why both links are always shown), and "Google Calendar" opens a filled-in entry. The entry has the date, doors time and end time from Event basics.
 - [ ] **Firefox** (desktop): same checks.
 - [ ] **A mid-range laptop** (not your fastest machine): scrolling stays smooth with the scene on; add `?quality=low` and `?quality=static` to compare.
 - [ ] **Reduce motion** turned on in the OS: no animation, everything readable.

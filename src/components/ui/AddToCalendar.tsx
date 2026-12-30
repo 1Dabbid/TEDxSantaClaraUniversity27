@@ -5,7 +5,7 @@ import { CALENDAR_FILE_PATH } from '@/lib/calendar-links';
 import type { Settings } from '@/lib/content';
 
 const link =
-  'group tap inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium tracking-tight text-white no-underline outline-offset-4 focus-visible:outline-2 focus-visible:outline-white pointer-fine:min-h-0 pointer-fine:py-1';
+  'group tap inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium tracking-tight text-white no-underline outline-offset-4 focus-visible:outline-2 focus-visible:outline-white pointer-fine:min-h-0 pointer-fine:py-0.5';
 
 const Label = ({ children }: { children: ReactNode }) => (
   <span className="link-draw pb-0.5 group-hover:bg-[length:100%_1px] group-focus-visible:bg-[length:100%_1px]">{children}</span>
@@ -27,7 +27,7 @@ export function AddToCalendar({ settings }: { settings: Settings }) {
   return (
     <div data-add-to-calendar className="print:hidden">
       <p className="fine-print text-mute">Add to calendar</p>
-      <div className="flex flex-wrap items-center gap-x-6 pointer-fine:mt-1">
+      <div className="flex flex-wrap items-center gap-x-6 pointer-fine:mt-2">
         <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" data-cursor="link" className={link}>
           <Label>
             <span className="sr-only">Add to </span>Google Calendar

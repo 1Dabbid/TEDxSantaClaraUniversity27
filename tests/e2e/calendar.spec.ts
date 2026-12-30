@@ -175,6 +175,8 @@ test.describe('on the built site', () => {
     expect(res.headers()['content-disposition']).toBe(`inline; filename="${SITE_NAME}-${dateISO.slice(0, 4)}.ics"`);
     const ics = parseIcs(await res.text());
     expect(ics.VERSION).toBe('2.0');
+    // Not an invitation: METHOD would need an organizer, and the same word in the content type.
+    expect(ics).not.toHaveProperty('METHOD');
     expect(ics.SUMMARY).toBe(`${SITE_NAME}: ${themeName}`);
     expect(ics.LOCATION).toContain(`${venueName}, ${campus}`);
     expect(ics.URL).toBe(SITE_URL);
