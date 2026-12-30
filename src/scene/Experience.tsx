@@ -38,6 +38,7 @@ import {
 } from './choreography';
 import { createStudioEnvironment } from './environment';
 import type { EngravingFacts } from './engraving';
+import { createGovernor, govern, stepDraws } from './governor';
 import { look } from './look';
 import { measureHero, measureSpeakersX, measureTicketsRoom, measureTicketsX, measureVenueX } from './contentLayout';
 import { createRig, createRigOut, REACT, scrollKickFor, stepRig } from './rig';
@@ -64,8 +65,6 @@ const smoothstep = (a: number, b: number, x: number) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
 };
-
-type Tier = 'high' | 'low';
 
 /** Section heights (px) for the journey coordinate. Re-measured on resize / route change. */
 const metrics: { heights: Partial<Record<SectionId, number>>; vh: number } = { heights: {}, vh: 1 };
@@ -113,11 +112,7 @@ function createState() {
     qa: new Quaternion(),
     qb: new Quaternion(),
     qc: new Quaternion(),
-    perfT: 0,
-    perfFrames: 0,
-    perfBad: 0,
-    /** Windows in a row that stayed slow at the last step; 'done' once the stills were asked for. */
-    perfSlow: 0 as number | 'done',
+    perf: createGovernor(),
     darkFrames: 0,
     lastMeasure: 0,
     strike: createStrike(),
@@ -162,46 +157,25 @@ function motesGeometry() {
  */
 export default function Experience({
   quality,
+  step,
+  onStepDown,
   pathname = '/',
   engraving,
 }: {
   quality: Exclude<Quality, 'static'>;
+  /** Steps down taken so far (governor.ts). Kept by SceneCanvas, which sets the pixel ratio from it. */
+  step: number;
+  onStepDown: () => void;
   pathname?: string;
   /** Optional facts engraved on the barrel (date, venue, seats, ...); defaults to engraving.ts. */
   engraving?: Partial<EngravingFacts>;
 }) {
   const get = useThree((s) => s.get);
   const setFrameloop = useThree((s) => s.setFrameloop);
-  const setDpr = useThree((s) => s.setDpr);
   const size = useThree((s) => s.size);
 
-  // Adaptive tier: 0 = as requested; each step down trades resolution, then post.
-  const [step, setStep] = useState(0);
-  const tier: Tier = quality === 'high' && step < 3 ? 'high' : 'low';
-  const post = quality === 'high' && step < 2 && searchFlag('post') !== '0';
-
-  // Device pixel ratio, re-read when the window moves to a screen with another density.
-  const [deviceDpr, setDeviceDpr] = useState(() => window.devicePixelRatio || 1);
-  useEffect(() => {
-    let mq: MediaQueryList | null = null;
-    const onChange = () => {
-      setDeviceDpr(window.devicePixelRatio || 1);
-      arm();
-    };
-    const arm = () => {
-      mq?.removeEventListener('change', onChange);
-      mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
-      mq.addEventListener('change', onChange);
-    };
-    arm();
-    return () => mq?.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    const base = quality === 'high' ? Math.min(2, deviceDpr) : Math.min(1.5, deviceDpr);
-    const scale = [1, 0.8, 0.7, 0.66, 0.6][Math.min(step, 4)];
-    setDpr(Math.max(1, base * scale));
-  }, [quality, step, setDpr, deviceDpr]);
+  const { tier, reflection } = stepDraws(quality, step);
+  const post = tier === 'high' && searchFlag('post') !== '0';
 
   // WebGL context loss: stop and hide; on restore rebuild what lives only on the
   // GPU (the PMREM environment; render targets are redrawn every frame and
@@ -661,38 +635,19 @@ export default function Experience({
       };
     }
 
-    // Adaptive quality: step down when sustained frame time is poor. At the last step, if the
-    // scene is still clearly slow for several windows in a row, ask for the still frames instead
-    // (SceneGate hides and pauses the canvas). It takes four slow windows in a row, so a hiccup
-    // or a tab coming back (the loop sleeps while hidden, and the clock restarts on waking) never
-    // adds up to that. Not under a forced `?quality=`; `?perf=slow` reads every window as slow (tests).
-    if (adaptive && (step < 4 || (handOver && fs.perfSlow !== 'done'))) {
-      fs.perfT += rawDt;
-      fs.perfFrames++;
-      if (fs.perfT > (forceSlow ? 0.3 : 1.5)) {
-        const fps = forceSlow ? 0 : fs.perfFrames / fs.perfT;
-        fs.perfT = 0;
-        fs.perfFrames = 0;
-        if (step < 4) {
-          fs.perfBad = fps < 46 ? fs.perfBad + 1 : 0;
-          if (fs.perfBad >= 2 && t > 4) {
-            fs.perfBad = 0;
-            setStep((v) => v + 1);
-          }
-        } else if (fs.perfSlow !== 'done') {
-          fs.perfSlow = fps < 24 && t > 4 ? fs.perfSlow + 1 : 0;
-          if (fs.perfSlow >= 4) {
-            fs.perfSlow = 'done';
-            window.dispatchEvent(new Event(SCENE_SLOW_EVENT));
-          }
-        }
-      }
+    // Adaptive quality (governor.ts): step down when the frame rate stays poor. At the last step, if
+    // the scene is still clearly slow, ask for the still frames instead (SceneGate hides and pauses
+    // the canvas). Not under a forced `?quality=`; `?perf=slow` reads every window as slow (tests).
+    if (adaptive) {
+      const move = govern(fs.perf, rawDt, { age: t, step, handOver, forceSlow });
+      if (move === 'down') onStepDown();
+      else if (move === 'stills') window.dispatchEvent(new Event(SCENE_SLOW_EVENT));
     }
   });
 
   return (
     <>
-      <Post post={post} reflect={tier === 'high'} />
+      <Post post={post} reflect={reflection} />
       <primitive object={keyTarget} />
       <spotLight
         ref={keyLight}
