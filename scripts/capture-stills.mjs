@@ -47,7 +47,12 @@ const ONLY = (process.env.STILLS_ONLY ?? '').split(',').map((s) => s.trim()).fil
  * continuous move): pick a J that stands for the section, with its light up
  * (see the move tables in choreography.ts). `darken` multiplies
  * the encoded pixels (1 = as rendered) where text sits over a bright frame.
+ *
+ * A shot the camera never makes on the page adds `cam` (position, target, fov: the scene's own
+ * ?cam= override), `tune` (look values held for the shot, window.__sceneTune) and, if it needs
+ * them, its own `quality` and `context`. It gets a page of its own.
  */
+const CLOSING_LIGHT = { exposure: 1, cone: 0.75, spot: 1, key: 0.9, rim: 1.4, env: 1, dof: 0.35, vignette: 0.6, shade: 0, scrim: 0, scrimEdge: 0, band: 0 };
 const SHOTS = [
   // Hero: J 0 scrolls to the very top, the first frame a visitor sees.
   { name: 'hero', landscape: { J: 0 }, portrait: { J: 0 } },
@@ -56,6 +61,20 @@ const SHOTS = [
   { name: 'speakers', landscape: { J: 2.75 }, portrait: { J: 2.75 } },
   { name: 'schedule', landscape: { J: 3.5 }, portrait: { J: 3.5 } },
   { name: 'venue', landscape: { J: 4.5 }, portrait: { J: 4.5 } },
+  // The end of the page (Newsletter.tsx): the lit stage from the back row at the end of the Tickets
+  // count, the house full. Wide: the stage at the right, clear of the headline. Tall: from the top of
+  // the aisle, the stage in the upper half; high tier too (drawn at output size, antialiased).
+  {
+    name: 'closing',
+    landscape: { J: 5.97, cam: [1.5, 2.2, 13.4, -3.7, 0.3, 0, 30], tune: { ...CLOSING_LIGHT, focusX: 0.79, focusY: 0.55 } },
+    portrait: {
+      J: 5.97,
+      cam: [2.7, 2.1, 13.3, 0, -1.45, 0, 50],
+      tune: { ...CLOSING_LIGHT, focusX: 0.5, focusY: 0.66 },
+      quality: 'high',
+      context: { viewport: { width: 780, height: 1560 }, deviceScaleFactor: 1 },
+    },
+  },
 ];
 const SECTION_ORDER = ['hero', 'theme', 'speakers', 'schedule', 'venue', 'tickets', 'team', 'faq', 'newsletter'];
 
@@ -197,11 +216,12 @@ async function brightness(sharp, png) {
 }
 
 async function captureOrientation(browser, sharp, base, orient, shots) {
-  const o = ORIENTATIONS[orient];
+  const own = shots[0][orient];
+  const o = { ...ORIENTATIONS[orient], ...(own.context && { context: own.context }), ...(own.quality && { quality: own.quality }) };
   const context = await browser.newContext({ ...o.context, reducedMotion: 'no-preference' });
   const page = await context.newPage();
   page.on('pageerror', (e) => log(`page error (${orient}): ${e.message}`));
-  const url = `${base}/?quality=${o.quality}&perf=off&scene-debug=1&snap=1`;
+  const url = `${base}/?quality=${o.quality}&perf=off&scene-debug=1&snap=1${own.cam ? `&cam=${own.cam.join(',')}` : ''}`;
   log(`${orient}: loading ${url}`);
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector('.scene-canvas canvas', { timeout: 120_000 });
@@ -212,10 +232,14 @@ async function captureOrientation(browser, sharp, base, orient, shots) {
   });
   await page.waitForFunction(() => (window.__scene?.frame ?? 0) > 2, null, { timeout: 180_000 });
 
+  if (own.tune) await page.evaluate((t) => void (window.__sceneTune = t), own.tune);
+
   for (const shot of shots) {
-    const { J } = shot[orient];
+    const { J, cam } = shot[orient];
     const t0 = Date.now();
     const { clamped } = await scrollToJourney(page, J);
+    // The view from the house wants every seat lit: the Tickets counter has to run its count first.
+    if (cam) await page.waitForFunction(() => window.__scene?.seatsLit > 99.5, null, { timeout: 120_000 });
     let png;
     for (let attempt = 0; attempt < 4; attempt++) {
       const s = await settle(page, J, { frames: 24 + attempt * 24, clamped });
@@ -298,7 +322,9 @@ async function main() {
             log(`${orient} ${s.name}: keeping the existing capture (STILLS_RESUME)`);
           } else list.push(s);
         }
-        if (list.length) await captureOrientation(browser, sharp, server.url, orient, list);
+        const scrolled = list.filter((s) => !s[orient].cam);
+        if (scrolled.length) await captureOrientation(browser, sharp, server.url, orient, scrolled);
+        for (const s of list.filter((s) => s[orient].cam)) await captureOrientation(browser, sharp, server.url, orient, [s]);
       }
     } finally {
       await browser.close();

@@ -233,7 +233,7 @@ Only the Director of Compliance (or the licence holder) should change these. The
 
 The 3D microphone on the home page has the **Theme name**, **Event date**, **Venue (building) name** and **Seat capacity** engraved on it. The live 3D version follows those fields by itself. But visitors who do not get the 3D scene (animations switched off on their device, an older phone, a data-saving connection) see still pictures of it instead, and a picture cannot update itself: it keeps showing the old text.
 
-So after changing any of those four fields, ask the web team to regenerate the still frames (`npm run stills`, see `docs/NEXT-YEAR.md`, step 5). It needs a computer with the project set up and takes about 15 to 25 minutes. Nothing else on the site depends on it; all the written text updates as soon as you save.
+So after changing any of those four fields, ask the web team to regenerate the still frames (`npm run stills`, see `docs/NEXT-YEAR.md`, step 5). It needs a computer with the project set up and takes about 20 to 30 minutes. Nothing else on the site depends on it; all the written text updates as soon as you save.
 
 ## 5. Image sizes
 
