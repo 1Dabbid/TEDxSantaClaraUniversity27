@@ -659,9 +659,8 @@ html:not(.motion) .reading-progress {
    wide (768 to 1023 px: a half-screen browser window, a small tablet on its
    side). The live scene's macro stands at the right there, nearer the middle
    than on a desktop (src/scene/choreography.ts, wideOpening), and the second
-   column of clauses runs out over the lit engraving. So it does on a tablet held
-   upright, on the phone's macro. */
-@media (min-width: 768px) and (max-width: 1023.98px) and (max-aspect-ratio: 1699/1000) {
+   column of clauses runs out over the lit engraving. */
+@media (min-width: 768px) and (max-width: 1023.98px) and (aspect-ratio > 9/10) and (max-aspect-ratio: 1699/1000) {
   .theme-fine {
     position: relative;
     isolation: isolate;
@@ -678,15 +677,26 @@ html:not(.motion) .reading-progress {
 }
 /* Pinned, the clauses keep a measure narrower than the stage: the scrim runs on
    to the stage's right edge, which clips it (overflow: hidden, below). */
-@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (max-aspect-ratio: 1699/1000) {
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (aspect-ratio > 9/10) and (max-aspect-ratio: 1699/1000) {
   html.motion .theme-fine::before {
     right: -100vw;
   }
 }
-/* On an upright tablet the clauses end nearer the stage's foot: a shorter fade there. */
+/* A tablet held upright, over the live scene only (its still is dark enough): the
+   macro's lower lines come up behind the second column. The clauses end near the
+   stage's foot, so the fade under them is shorter. */
 @media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (max-aspect-ratio: 9/10) {
+  html.motion .theme-fine {
+    position: relative;
+    isolation: isolate;
+  }
   html.motion .theme-fine::before {
-    bottom: -1.5rem;
+    content: '';
+    position: absolute;
+    inset: -3.5rem -100vw -1.5rem calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(0 0 0 / 0.66);
     mask-image: linear-gradient(to bottom, transparent, #000 3.5rem, #000 calc(100% - 1.5rem), transparent);
   }
 }
