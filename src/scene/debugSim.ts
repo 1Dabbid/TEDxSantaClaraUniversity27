@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { DESCENT_HOLD_TO, DESCENT_J, MOTION_LIMITS, RIG, SPINE, journey, micPoint, portraitFraming, resolveShots, shotsFor, sidewaysPhone, type ResolvedShot, type ShotOptions } from './choreography';
 import { MIC, MIC_MATRIX_INV, PIVOT_WORLD, SEATING, STAND_BASE, STAND_TOP_Y, rowHeight, fromHouse, toHouse } from './layout';
 import { clearance } from './clearance';
+import { curtainAir } from './curtain';
 import { measureHero, measureSpeakersX, measureTicketsRoom, measureTicketsX, measureVenueX } from './contentLayout';
 import { createRig, createRigOut, nearCorner, REACT, stepRig, type LookOut } from './rig';
 import { SECTION_IDS, type SectionId } from './scrollState';
@@ -87,8 +88,6 @@ type Frame = {
 };
 
 const WORLD_UP = new Vector3(0, 1, 0);
-/** The back curtain's plane (world z, the face of its folds; clearance.ts keeps the near plane off it). */
-const CURTAIN_Z = -4.6;
 /** Roll (deg) of an up vector about a view direction, relative to the level horizon. */
 function rollOf(fwd: Vector3, up: Vector3): number {
   const u0 = WORLD_UP.clone().addScaledVector(fwd, -WORLD_UP.dot(fwd)).normalize();
@@ -1194,12 +1193,16 @@ export function installSim(getShots: () => { shots: ResolvedShot[]; away: Resolv
     let clrAt = '';
     for (const f of F) if (f.clr < minClr) [minClr, clrAt] = [f.clr, `${f.obj}@J${f.J}`];
     if (minClr < 1) fails.push(`clearance ${minClr} at ${clrAt}`);
-    // Air between the camera and the back curtain's folds (world z = CURTAIN_Z) over the stage: the
+    // Air between the camera and the back curtain's track (curtain.ts) over the stage: the
     // near plane can shrink to pass close to it, but a crane that grazes the curtain is one edit away
     // from passing through it.
     let curtainM = Infinity;
     let curtainAt = 0;
-    for (const f of F) if (f.J >= 3 && f.J <= 6 && f.pos[2] - CURTAIN_Z < curtainM) [curtainM, curtainAt] = [f.pos[2] - CURTAIN_Z, f.J];
+    for (const f of F) {
+      if (f.J < 3 || f.J > 6) continue;
+      const air = curtainAir(new Vector3(f.pos[0], f.pos[1], f.pos[2]));
+      if (air < curtainM) [curtainM, curtainAt] = [air, f.J];
+    }
     if (curtainM < MOTION_LIMITS.curtainAir) fails.push(`curtain: camera ${curtainM.toFixed(3)} m from the back curtain at J${curtainAt} < ${MOTION_LIMITS.curtainAir}`);
     return {
       viewport: `${window.innerWidth}x${window.innerHeight}`,
