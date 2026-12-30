@@ -150,7 +150,7 @@ function clutchProfile(): ProfilePoint[] {
 }
 
 /** Section of the clip's cradle, as a closed lathe loop (ri0/ri1: inner radius at bottom/top): rounded lips top and bottom, a shallow channel round the outside. */
-function clipSection(ri0: number, ri1: number, t: number, y0: number, y1: number): ProfilePoint[] {
+function clipSection(ri0: number, ri1: number, t: number, y0: number, y1: number, steps: number): ProfilePoint[] {
   const ro = (y: number) => ri0 + ((ri1 - ri0) * (y - y0)) / (y1 - y0) + t;
   const lip = 0.0026;
   return roundedProfile([
@@ -164,7 +164,7 @@ function clipSection(ri0: number, ri1: number, t: number, y0: number, y1: number
     [ro(y1), y1, 0.0011],
     [ri1, y1, 0.0005],
     [ri0, (y0 + y1) / 2],
-  ]);
+  ], steps);
 }
 
 /** Basis of the clip yoke: upright (world Y), hinge axis = mic Z (horizontal). */
@@ -191,7 +191,7 @@ function clipGeometry(high: boolean) {
   const start = Math.PI / 2 + gap;
   const len = Math.PI * 2 - gap * 2;
   const parts: BufferGeometry[] = [
-    machinedLathe(clipSection(ri0, ri1, t, y0, y1), seg, { phiStart: start, phiLength: len }),
+    machinedLathe(clipSection(ri0, ri1, t, y0, y1, high ? 4 : 1), seg, { phiStart: start, phiLength: len }),
   ];
   // Rounded lips at both open ends.
   for (const a of [start, start + len]) {
@@ -290,9 +290,9 @@ function yokeGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
     [0.0036, 0.0051, 0.0004],
     [0.0032, 0.0059, 0.0006],
     [0, 0.0061],
-  ]);
+  ], high ? 4 : 1);
   const grip = (r: number) => r > 0.0079;
-  const knob = machinedLathe(rim, high ? 360 : 144, { ridges: { count: 36, depth: 0.00042, from: rim.findIndex((q) => grip(q[0])), to: rim.length - 1 - [...rim].reverse().findIndex((q) => grip(q[0])) } });
+  const knob = machinedLathe(rim, high ? 360 : 108, { ridges: { count: 36, depth: 0.00042, from: rim.findIndex((q) => grip(q[0])), to: rim.length - 1 - [...rim].reverse().findIndex((q) => grip(q[0])) } });
   knob.rotateX(Math.PI / 2);
   knob.translate(0, 0, 0.0086);
   hw.push(knob);
@@ -329,7 +329,7 @@ function connectorGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
       [0.0088, -0.0022, 0.0005],
       [0.0082, -0.002],
       [0.0082, 0.0012],
-    ]),
+    ], high ? 4 : 2),
     seg,
   );
   // Strain relief: ribs of falling size, each with a groove above it.
@@ -341,7 +341,7 @@ function connectorGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
     boot.push([r, y, 0.0005], [r + 0.0002, y + 0.0021, 0.0005], [r - 0.0009, y + 0.0025, 0.0002], [r - 0.0008, y + 0.0032, 0.0002]);
   }
   boot.push([0.0074, -0.0302, 0.0008], [0.0077, -0.0262]);
-  return [shell, machinedLathe(roundedProfile(boot, high ? 3 : 2), high ? 64 : 28)];
+  return [shell, machinedLathe(roundedProfile(boot, high ? 3 : 1), high ? 64 : 24)];
 }
 
 /** A curve walked faster and faster: its samples crowd at the start, where the cable bends in close-up. */
@@ -400,7 +400,7 @@ function cableGeometry(high: boolean) {
   ];
   const curve = new NearDense(pts, false, 'centripetal');
   curve.arcLengthDivisions = 2000;
-  return new TubeGeometry(curve, high ? 640 : 300, CABLE_R, high ? 14 : 8, false);
+  return new TubeGeometry(curve, high ? 640 : 260, CABLE_R, high ? 14 : 7, false);
 }
 
 export default function Microphone({ quality, engraving }: { quality: 'high' | 'low'; engraving?: Partial<EngravingFacts> }) {

@@ -602,14 +602,14 @@ export function createGrilleMaterial(cheap: boolean) {
       float seat = smoothstep(0.0, 0.0035, vObj.y - 0.1125) * smoothstep(0.0, 0.0016, abs(q.y) - 0.0022);
       ao *= mix(0.25, 1.0, seat);
 
-      // Foam a little below the wires, seen through them, with the shadow of the weave across it.
-      vec3 Lk = normalize((uMicInv * vec4(uKeyPos, 1.0)).xyz - vObj);
+      // Foam a little below the wires, seen through them, with the shadow of the weave across it (one flat dark tone on phones).
+      ${cheap ? 'vec3 foam = uFoam * 0.45 * seat;' : `      vec3 Lk = normalize((uMicInv * vec4(uKeyPos, 1.0)).xyz - vObj);
       float lc = max(dot(Lk, d), 0.0);
       vec3 lT = (Lk - d * lc) / max(lc, 0.3);
       vec2 gf = g - vt * W_Z + vec2(dot(Gx, lT), dot(Gy, lT)) * W_Z;
       float fs = 0.35 + f;
       float shade = (1.0 - cover(gf.y, W_W * 1.1, fs) * 0.9) * (1.0 - cover(gf.x, W_W * 1.1, fs) * 0.9);
-      vec3 foam = uFoam * shade * seat * (0.7 + 0.6 * vnoise((g - vt * W_Z) * 5.0) * aa);
+      vec3 foam = uFoam * shade * seat * (0.7 + 0.6 * vnoise((g - vt * W_Z) * 5.0) * aa);`}
 
       vec3 nO = normalize(mix(d, normalize(nA * tA + nB * tB + d * 1e-3), aa * step(1e-3, tA + tB)));
       vec3 N = normalize(normalMatrix * d);
