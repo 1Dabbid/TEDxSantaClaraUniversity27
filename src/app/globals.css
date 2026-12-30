@@ -1058,6 +1058,13 @@ html:not(.motion) .speakers-scrim {
     margin-top: 0;
   }
 }
+/* Wide but short windows: the block's own scrim reaches the screen edges, not only the shell's width. */
+@media (min-width: 88rem) and (max-height: 43.99rem) {
+  html.motion .speakers-head-inner {
+    max-width: none;
+    padding-inline: calc((100% - 88rem) / 2 + 3.5rem);
+  }
+}
 /* Where the speakers are a plain list (all but the pinned stage), the bare picture under the last card
    would stand out as a lit bar above Schedule's scrim: the light goes down behind the list already.
    Shaped like .schedule-scrim: the full width, or on wide screens its left column only. */

@@ -82,8 +82,8 @@ export function govern(
     g.bad = fps < 46 ? g.bad + 1 : 0;
     if (g.bad < 2 || age <= 4) return null;
     // A phone in low power mode or a laptop in battery saver draws 30 frames a second whatever the
-    // scene costs. Two steps (less than half the pixels) that changed nothing: stop giving up quality.
-    if (g.taken >= 2 && fps > 28 && fps < 32 && Math.abs(fps - g.fps0) < 2) return null;
+    // scene costs. Down to about half the pixels and nothing changed: stop giving up quality.
+    if (g.taken >= 1 && step >= 2 && fps > 28 && fps < 32 && Math.abs(fps - g.fps0) < 2) return null;
     g.bad = 0;
     if (g.taken === 0) g.fps0 = fps;
     g.taken++;

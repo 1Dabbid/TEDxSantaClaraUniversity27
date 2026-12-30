@@ -70,6 +70,9 @@ test.describe('when to step down', () => {
 
   test('a frame rate capped at 30 (low power mode, battery saver) costs two steps at most', () => {
     expect(run(() => 30, 120)).toEqual({ step: 2, stills: false });
+    // One that starts lower (a modest built-in GPU) gives up one more step, not two.
+    expect(run(() => 30, 120, 1)).toEqual({ step: 2, stills: false });
+    expect(run(() => 30, 120, 2)).toEqual({ step: 3, stills: false });
     // 30 only because the picture is heavy: goes on until it is light enough.
     expect(run((s) => [18, 24, 30, 48, 60][s], 120).step).toBe(3);
   });
@@ -80,7 +83,7 @@ test('GPU names: small and old built-in GPUs get the low tier, ordinary ones sta
   for (const name of ['HD Graphics', 'HD Graphics 400', 'HD Graphics 4000', 'HD Graphics 5500', 'HD Graphics 500', 'UHD Graphics 600', 'UHD Graphics 605', 'UHD Graphics 610']) {
     expect(gpuClass(angle(`Intel(R) ${name}`)), name).toBe('weak');
   }
-  for (const name of ['HD Graphics 520', 'HD Graphics 630', 'UHD Graphics 620', 'UHD Graphics 630', 'UHD Graphics', 'UHD Graphics 770', 'Iris(TM) Plus Graphics 640', 'Iris(R) Plus Graphics']) {
+  for (const name of ['HD Graphics 515', 'HD Graphics 520', 'HD Graphics 615', 'HD Graphics 630', 'HD Graphics P630', 'UHD Graphics 617', 'UHD Graphics 620', 'UHD Graphics 630', 'UHD Graphics', 'UHD Graphics 770', 'Iris(TM) Plus Graphics 640', 'Iris(R) Plus Graphics']) {
     expect(gpuClass(angle(`Intel(R) ${name}`)), name).toBe('modest');
   }
   expect(gpuClass('ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL 4.6)')).toBe('modest');

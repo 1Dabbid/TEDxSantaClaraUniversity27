@@ -108,7 +108,7 @@ const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|software|basic render driver
 // (or with a four-digit number) before the 520 generation, and the small HD/UHD 500, 505, 510, 600,
 // 605 and 610 of netbooks and Chromebooks.
 const WEAK_GPU =
-  /intel(?:\(r\))? hd graphics(?! (?:5[2-9]|6[2-9])\d\b)|uhd graphics 6(?:0\d|10)\b|gma \d|mali-(?:[2-4]\d\d|t\d+|g[357][12]\b)|adreno \(tm\) [2-5]\d\d|powervr|sgx|videocore|geforce (?:[2-9]\d\d|gt \d{3})m?\b|radeon (?:hd|r[579] m?\d)/i;
+  /intel(?:\(r\))? hd graphics(?! p?(?:5(?:[2-9]\d|15)|6(?:[2-9]\d|15))\b)|uhd graphics 6(?:0\d|10)\b|gma \d|mali-(?:[2-4]\d\d|t\d+|g[357][12]\b)|adreno \(tm\) [2-5]\d\d|powervr|sgx|videocore|geforce (?:[2-9]\d\d|gt \d{3})m?\b|radeon (?:hd|r[579] m?\d)/i;
 // The built-in GPU of most ordinary laptops since 2015 (Intel HD 520 to 630, UHD, Iris before Xe). It
 // has the high tier's features but not its pixels: it keeps the full look and starts a step down
 // in resolution (gpuModest, src/scene/governor.ts) instead of stuttering through the first seconds.

@@ -50,14 +50,18 @@ export default function SceneCanvas({
 }) {
   const pathname = usePathname();
   const device = useDeviceRatio();
-  const [step, setStep] = useState(() => (gpuModest() ? modestStart(quality, device) : 0));
+  const [modest] = useState(gpuModest);
+  const [taken, setTaken] = useState(0);
   // A small window that had to step down stays on the low tier when it is widened.
   const [held, setHeld] = useState(false);
   const tier = held ? 'low' : quality;
+  // A modest GPU's first steps depend on the tier and the screen, so they are worked out, not stored:
+  // a narrow window that is widened, or moved to a dense screen, still starts where that GPU should.
+  const step = Math.max(taken, modest ? modestStart(tier, device) : 0);
   const onStepDown = useCallback(() => {
-    setStep((s) => Math.min(s + 1, LAST_STEP));
+    setTaken(Math.min(step + 1, LAST_STEP));
     if (quality === 'low') setHeld(true);
-  }, [quality]);
+  }, [quality, step]);
   return (
     <div className="scene-canvas" aria-hidden="true">
       <Canvas

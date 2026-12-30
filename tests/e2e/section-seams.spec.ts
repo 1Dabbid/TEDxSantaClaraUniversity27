@@ -7,7 +7,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  * is how much light the scrims let through (255 = all of it).
  */
 
-const JOINS = ['theme', 'speakers', 'schedule', 'venue', 'tickets', 'partner'] as const;
+// By the section below the join; `after-partner` is Team, or FAQ while no team name is public.
+const JOINS = ['theme', 'speakers', 'schedule', 'venue', 'tickets', 'partner', 'after-partner'] as const;
 /** Share of the width at which each column is read: over the text, and over the open side. */
 const COLUMNS = [0.02, 0.3, 0.6, 0.97];
 const REACH = 200;
@@ -37,7 +38,8 @@ async function open(browser: Browser, opts: { width: number; height: number; pho
 async function shoot(page: Page, id: string) {
   const top = () =>
     page.evaluate((id) => {
-      const el = id === 'partner' ? document.querySelector('[data-still-end]')! : document.getElementById(id)!;
+      const partner = document.querySelector('[data-still-end]')!;
+      const el = id === 'partner' ? partner : id === 'after-partner' ? partner.nextElementSibling! : document.getElementById(id)!;
       return Math.round(el.getBoundingClientRect().top);
     }, id);
   const middle = page.viewportSize()!.height / 2;
@@ -86,6 +88,8 @@ for (const c of [
   // Theme's oval scrim opens a little toward the bottom of its open right edge (17 of 255, over 200 rows,
   // where the picture is black): not a bar, which measured 135 to 230 before the hand-over.
   { name: 'tablet, motion', width: 820, height: 1180, phone: true, bar: 20 },
+  // Too short for the pinned stage, wider than the page's own column.
+  { name: 'short wide window, motion', width: 1920, height: 650 },
   { name: 'desktop, reduced motion', width: 1440, height: 900, reduced: true },
   { name: 'phone, reduced motion', width: 390, height: 844, phone: true, reduced: true },
 ]) {
