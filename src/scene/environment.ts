@@ -40,6 +40,8 @@ const BOXES: Box[] = [
   // Tall rim boxes behind left and right
   { pos: [-6, 1.5, -6], size: [1.4, 10], intensity: 9, soft: [0.9, 0.9, 0.6] },
   { pos: [6.5, 2, -4.5], size: [1.2, 10], intensity: 8, soft: [0.9, 0.9, 0.6] },
+  // A broad dim one behind: hardly on the microphone, it keeps the dark seats across the room from going black.
+  { pos: [0, 3, -9], size: [14, 9], intensity: 1.6, soft: [1, 1, 1] },
   // Side kicker, cool
   { pos: [9, 3, 2], size: [1.4, 7], intensity: 1.6, color: '#dfe8ff', soft: [1, 1, 0.8] },
   // Warm kicker, opposite

@@ -597,7 +597,7 @@ export function createGrilleMaterial(cheap: boolean) {
       // Wires darken where they dive under a crossing and down their sides towards the foam.
       float dA = smoothstep(-W_A * 1.1, W_A * 0.7, hA) * smoothstep(-0.1, 0.85, dot(nA, d));
       float dB = smoothstep(-W_A * 1.1, W_A * 0.7, hB) * smoothstep(-0.1, 0.85, dot(nB, d));
-      float ao = mix(0.55, 0.12 + 0.88 * (tA * dA + tB * dB) / max(tA + tB, 1e-3), aa);
+      float ao = mix(0.4, 0.12 + 0.88 * (tA * dA + tB * dB) / max(tA + tB, 1e-3), aa);
       // The ball sits in its collar and under its band: both ends fall into shade.
       float seat = smoothstep(0.0, 0.0035, vObj.y - 0.1125) * smoothstep(0.0, 0.0016, abs(q.y) - 0.0022);
       ao *= mix(0.25, 1.0, seat);
