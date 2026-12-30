@@ -131,6 +131,32 @@ export function machinedLathe(profile: readonly ProfilePoint[], segments: number
   return g;
 }
 
+/** Profile of a turned part from [radius, y] corners, each corner rounded off by its own radius (third value; 0 or none = sharp). */
+export function roundedProfile(corners: readonly (readonly [number, number, number?])[], steps = 4): ProfilePoint[] {
+  const out: ProfilePoint[] = [];
+  corners.forEach(([r, y, round = 0], i) => {
+    const a = corners[i - 1];
+    const b = corners[i + 1];
+    if (!a || !b || round <= 0) {
+      out.push([r, y, true]);
+      return;
+    }
+    const la = Math.hypot(a[0] - r, a[1] - y);
+    const lb = Math.hypot(b[0] - r, b[1] - y);
+    const t = Math.min(round, la * 0.49, lb * 0.49);
+    const p0 = [r + ((a[0] - r) / la) * t, y + ((a[1] - y) / la) * t];
+    const p1 = [r + ((b[0] - r) / lb) * t, y + ((b[1] - y) / lb) * t];
+    // Smooth normals through the bend (a quadratic arc), flat on either side of it.
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      const w = (1 - u) * (1 - u);
+      const v = 2 * u * (1 - u);
+      out.push([Math.max(0, w * p0[0] + v * r + u * u * p1[0]), w * p0[1] + v * y + u * u * p1[1]]);
+    }
+  });
+  return out;
+}
+
 /** Append a smooth arc of profile points (centre cr, cy; radius R; angles in radians from +r axis). */
 export function arcPoints(cr: number, cy: number, R: number, a0: number, a1: number, steps: number): ProfilePoint[] {
   const out: ProfilePoint[] = [];

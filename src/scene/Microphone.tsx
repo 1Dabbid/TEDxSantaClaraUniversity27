@@ -14,7 +14,7 @@ import {
   type Group,
   type Texture,
 } from 'three';
-import { bevelledExtrude, machinedLathe, mergeParts, roundedBox, threadProfile, type ProfilePoint } from './geometry';
+import { bevelledExtrude, machinedLathe, mergeParts, roundedBox, roundedProfile, threadProfile, type ProfilePoint } from './geometry';
 import {
   MIC,
   MIC_POSITION,
@@ -81,32 +81,43 @@ function bodyProfile(taperSteps: number): ProfilePoint[] {
   return p;
 }
 
-const RING_PROFILE: ProfilePoint[] = [
-  [0.0186, 0.105, true],
-  [0.0199, 0.1054],
-  [0.0204, 0.1061],
-  [0.0206, 0.1072, true],
-  [0.0206, 0.1086, true],
-  [0.02, 0.1089, true],
-  [0.02, 0.1093, true],
-  [0.0206, 0.1096, true],
-  [0.0206, 0.1106],
-  [0.0204, 0.1117],
-  [0.0199, 0.1124],
-  [0.0191, 0.1128, true],
-  [0.0, 0.1128],
-];
+/** Collar between barrel and grille: two rounded lands with a groove between them. */
+const RING_PROFILE: ProfilePoint[] = roundedProfile([
+  [0.0186, 0.1048],
+  [0.0205, 0.1052, 0.0008],
+  [0.0207, 0.1087, 0.0004],
+  [0.0199, 0.1089],
+  [0.0199, 0.1093],
+  [0.0207, 0.1095, 0.0004],
+  [0.0207, 0.1119, 0.0008],
+  [0.0193, 0.113, 0.0006],
+  [0.0186, 0.1122],
+]);
 
+/** The ball the grille material draws its weave in: a plain sphere a hair larger than the crests of the wires. */
 function grilleProfile(steps: number): ProfilePoint[] {
-  const R = MIC.grilleR;
-  const c = MIC.grilleC;
-  const thetaMax = Math.PI - Math.asin(0.02 / R);
-  const p: ProfilePoint[] = [[0.0195, 0.1118]];
-  for (let i = 0; i <= steps; i++) {
+  const R = MIC.grilleR * 1.012;
+  const thetaMax = Math.PI - Math.asin(0.0195 / R);
+  return Array.from({ length: steps + 1 }, (_, i) => {
     const th = thetaMax * (1 - i / steps);
-    p.push([R * Math.sin(th), c + R * MIC.grilleSquash * Math.cos(th)]);
-  }
-  return p;
+    return [R * Math.sin(th), MIC.grilleC + R * MIC.grilleSquash * Math.cos(th)] as const;
+  });
+}
+
+/** The flat band round the middle of the grille, where its two halves meet. */
+function bandProfile(): ProfilePoint[] {
+  const R = MIC.grilleR;
+  const y = MIC.grilleC;
+  return [
+    [R - 0.0012, y - 0.0021, true],
+    [R + 0.0001, y - 0.0021],
+    [R + 0.0005, y - 0.0018],
+    [R + 0.0006, y - 0.0014],
+    [R + 0.0006, y + 0.0014],
+    [R + 0.0005, y + 0.0018],
+    [R + 0.0001, y + 0.0021],
+    [R - 0.0012, y + 0.0021, true],
+  ];
 }
 
 function standBaseProfile(): ProfilePoint[] {
@@ -138,19 +149,22 @@ function clutchProfile(): ProfilePoint[] {
   ];
 }
 
-/** Closed rectangular section with chamfers, as a lathe loop (r0/r1: inner radius at bottom/top). */
-function ringSection(ri0: number, ri1: number, t: number, y0: number, y1: number, ch: number): ProfilePoint[] {
-  return [
-    [ri0, y0 + ch, true],
-    [ri0 + ch, y0, true],
-    [ri0 + t - ch, y0, true],
-    [ri0 + t, y0 + ch, true],
-    [ri1 + t, y1 - ch, true],
-    [ri1 + t - ch, y1, true],
-    [ri1 + ch, y1, true],
-    [ri1, y1 - ch, true],
-    [ri0, y0 + ch, true],
-  ];
+/** Section of the clip's cradle, as a closed lathe loop (ri0/ri1: inner radius at bottom/top): rounded lips top and bottom, a shallow channel round the outside. */
+function clipSection(ri0: number, ri1: number, t: number, y0: number, y1: number): ProfilePoint[] {
+  const ro = (y: number) => ri0 + ((ri1 - ri0) * (y - y0)) / (y1 - y0) + t;
+  const lip = 0.0026;
+  return roundedProfile([
+    [ri0, (y0 + y1) / 2],
+    [ri0, y0, 0.0005],
+    [ro(y0), y0, 0.0011],
+    [ro(y0 + lip), y0 + lip, 0.0003],
+    [ro(y0 + lip) - 0.0005, y0 + lip + 0.0005, 0.0003],
+    [ro(y1 - lip) - 0.0005, y1 - lip - 0.0005, 0.0003],
+    [ro(y1 - lip), y1 - lip, 0.0003],
+    [ro(y1), y1, 0.0011],
+    [ri1, y1, 0.0005],
+    [ri0, (y0 + y1) / 2],
+  ]);
 }
 
 /** Basis of the clip yoke: upright (world Y), hinge axis = mic Z (horizontal). */
@@ -177,7 +191,7 @@ function clipGeometry(high: boolean) {
   const start = Math.PI / 2 + gap;
   const len = Math.PI * 2 - gap * 2;
   const parts: BufferGeometry[] = [
-    machinedLathe(ringSection(ri0, ri1, t, y0, y1, 0.0006), seg, { phiStart: start, phiLength: len }),
+    machinedLathe(clipSection(ri0, ri1, t, y0, y1), seg, { phiStart: start, phiLength: len }),
   ];
   // Rounded lips at both open ends.
   for (const a of [start, start + len]) {
@@ -187,7 +201,7 @@ function clipGeometry(high: boolean) {
     parts.push(lip);
   }
   // Arm from the cradle to the knuckle, with a stiffening rib.
-  const arm = roundedBox(0.0135, 0.0118, 0.0088, 0.0018, high ? 3 : 2);
+  const arm = roundedBox(0.0135, 0.0112, 0.0088, 0.0022, high ? 4 : 2);
   arm.translate(-0.0222, MIC.clipY, 0);
   parts.push(arm);
   const rib = roundedBox(0.008, 0.004, 0.0035, 0.0012, 2);
@@ -264,21 +278,21 @@ function yokeGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
   washer.rotateX(Math.PI / 2);
   washer.translate(0, 0, 0.0078);
   ni.push(washer);
-  const knob = machinedLathe(
-    [
-      [0, 0, true],
-      [0.0034, 0, true],
-      [0.0034, 0.0012, true],
-      [0.0082, 0.0014, true],
-      [0.0086, 0.0019, true],
-      [0.0086, 0.0046, true],
-      [0.0079, 0.0055, true],
-      [0.004, 0.0062],
-      [0, 0.0064],
-    ],
-    high ? 240 : 96,
-    { ridges: { count: 24, depth: 0.0007, from: 4, to: 5 } },
-  );
+  // Its face is dished, with a raised boss in the middle, so it reads as a turned part from the front.
+  const rim = roundedProfile([
+    [0, 0],
+    [0.0034, 0],
+    [0.0034, 0.0012],
+    [0.0083, 0.0013, 0.0006],
+    [0.0087, 0.0054, 0.0009],
+    [0.0071, 0.0061, 0.0005],
+    [0.0063, 0.0051, 0.0005],
+    [0.0036, 0.0051, 0.0004],
+    [0.0032, 0.0059, 0.0006],
+    [0, 0.0061],
+  ]);
+  const grip = (r: number) => r > 0.0079;
+  const knob = machinedLathe(rim, high ? 360 : 144, { ridges: { count: 36, depth: 0.00042, from: rim.findIndex((q) => grip(q[0])), to: rim.length - 1 - [...rim].reverse().findIndex((q) => grip(q[0])) } });
   knob.rotateX(Math.PI / 2);
   knob.translate(0, 0, 0.0086);
   hw.push(knob);
@@ -294,23 +308,50 @@ function yokeGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
   return [mergeParts(hw), mergeParts(ni)];
 }
 
-/** XLR connector boot plugged into the tail, with strain relief (mic space, below y = 0). */
-function connectorGeometry(high: boolean) {
-  return machinedLathe(
-    [
-      [0.0032, -0.044, true],
-      [0.0042, -0.04],
-      [0.0062, -0.032],
-      [0.0088, -0.026, true],
-      [0.0091, -0.0245, true],
-      [0.0091, -0.0035, true],
-      [0.0086, -0.0005, true],
-      [0.0078, -0.0005, true],
-      [0.0078, 0.0012, true],
-    ],
-    high ? 64 : 28,
-    { ridges: { count: 20, depth: 0.00028, from: 4, to: 5 } },
+/** Half of the cable's thickness (m). */
+const CABLE_R = 0.0031;
+
+/**
+ * Plug in the tail (mic space, below y = 0): a metal shell with a grip groove, and a rubber boot with
+ * ribs that thin out towards the cable. Returns [shell, boot].
+ */
+function connectorGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
+  const seg = high ? 96 : 40;
+  const shell = machinedLathe(
+    roundedProfile([
+      [0.0066, -0.0268],
+      [0.0094, -0.0262, 0.0008],
+      [0.0096, -0.0215, 0.0004],
+      [0.0091, -0.021],
+      [0.0091, -0.0195],
+      [0.0096, -0.019, 0.0004],
+      [0.0096, -0.0042, 0.0006],
+      [0.0088, -0.0022, 0.0005],
+      [0.0082, -0.002],
+      [0.0082, 0.0012],
+    ]),
+    seg,
   );
+  // Strain relief: ribs of falling size, each with a groove above it.
+  const boot: [number, number, number?][] = [[CABLE_R * 0.98, -0.052], [CABLE_R + 0.0009, -0.0516, 0.0004]];
+  const ribs = 6;
+  for (let i = 0; i < ribs; i++) {
+    const y = -0.0508 + i * 0.0034;
+    const r = CABLE_R + 0.0011 + 0.0026 * Math.pow(i / (ribs - 1), 1.2);
+    boot.push([r, y, 0.0005], [r + 0.0002, y + 0.0021, 0.0005], [r - 0.0009, y + 0.0025, 0.0002], [r - 0.0008, y + 0.0032, 0.0002]);
+  }
+  boot.push([0.0074, -0.0302, 0.0008], [0.0077, -0.0262]);
+  return [shell, machinedLathe(roundedProfile(boot, high ? 3 : 2), high ? 64 : 28)];
+}
+
+/** A curve walked faster and faster: its samples crowd at the start, where the cable bends in close-up. */
+class NearDense extends CatmullRomCurve3 {
+  getPointAt(u: number, out?: Vector3) {
+    return super.getPointAt(Math.pow(u, 1.9), out);
+  }
+  getTangentAt(u: number, out?: Vector3) {
+    return super.getTangentAt(Math.pow(u, 1.9), out);
+  }
 }
 
 /**
@@ -322,8 +363,9 @@ function cableGeometry(high: boolean) {
   const sx = STAND_BASE.x;
   const sz = STAND_BASE.z;
   const fy = STAND_BASE.y;
-  const tail = micToWorld(new Vector3(0, -0.044, 0));
-  const tail2 = micToWorld(new Vector3(0, -0.085, 0));
+  const tail = micToWorld(new Vector3(0, -0.047, 0));
+  const tail1 = micToWorld(new Vector3(0.0002, -0.062, 0));
+  const tail2 = micToWorld(new Vector3(0.0035, -0.088, 0));
   const off = 0.014;
   // Upstage right, away from the camera axis: the cable never crosses the lens' view of the stand.
   const ax = Math.sin(VIEW_AZ + Math.PI * 0.78);
@@ -332,6 +374,7 @@ function cableGeometry(high: boolean) {
   const rugEdge = RUG_RADIUS + 0.012;
   const pts = [
     tail,
+    tail1,
     tail2,
     new Vector3(sx + 0.02, tail2.y - 0.12, sz - off * 1.5),
     new Vector3(sx + 0.004, fy + 1.1, sz - off),
@@ -355,8 +398,9 @@ function cableGeometry(high: boolean) {
     along(3.2, 0.0035, 0.1),
     along(5.5, 0.0035, 0.3),
   ];
-  const curve = new CatmullRomCurve3(pts, false, 'centripetal');
-  return new TubeGeometry(curve, high ? 520 : 220, 0.0034, high ? 8 : 5, false);
+  const curve = new NearDense(pts, false, 'centripetal');
+  curve.arcLengthDivisions = 2000;
+  return new TubeGeometry(curve, high ? 640 : 300, CABLE_R, high ? 14 : 8, false);
 }
 
 export default function Microphone({ quality, engraving }: { quality: 'high' | 'low'; engraving?: Partial<EngravingFacts> }) {
@@ -374,12 +418,14 @@ export default function Microphone({ quality, engraving }: { quality: 'high' | '
   const geo = useMemo(() => {
     const seg = high ? 160 : 72;
     const [yokeHw, yokeNi] = yokeGeometry(high);
+    const [shell, boot] = connectorGeometry(high);
     const out: Record<string, BufferGeometry> = {
       body: machinedLathe(bodyProfile(high ? 40 : 16), seg),
-      ring: machinedLathe(RING_PROFILE, seg),
+      ring: mergeParts([machinedLathe(RING_PROFILE, seg), machinedLathe(bandProfile(), seg)]),
       grille: machinedLathe(grilleProfile(high ? 64 : 28), seg),
       clip: clipGeometry(high),
-      connector: connectorGeometry(high),
+      connector: shell,
+      boot,
       yokeHw,
       yokeNi,
       base: machinedLathe(standBaseProfile(), high ? 128 : 64),
@@ -491,9 +537,11 @@ export default function Microphone({ quality, engraving }: { quality: 'high' | '
       <group position={MIC_POSITION} quaternion={MIC_QUATERNION}>
         <mesh geometry={geo.body} material={mats.body.material} />
         <mesh geometry={geo.ring} material={mats.nickel} />
-        <mesh geometry={geo.grille} material={mats.grille.material} />
+        {/* After the beam and the haze: its outline is blended over whatever stands behind it. */}
+        <mesh geometry={geo.grille} material={mats.grille.material} renderOrder={5.5} />
         <mesh geometry={geo.clip} material={mats.hardware} />
         <mesh geometry={geo.connector} material={mats.hardware} />
+        <mesh geometry={geo.boot} material={mats.cable} />
       </group>
 
       {/* Clip yoke and thumb screw: upright, hinged on the mic Z axis */}
