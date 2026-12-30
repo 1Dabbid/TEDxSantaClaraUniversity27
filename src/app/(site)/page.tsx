@@ -28,7 +28,7 @@ export default async function HomePage() {
       <Theme settings={settings} />
       <Speakers speakers={speakers} settings={settings} />
       <Schedule schedule={schedule} settings={settings} />
-      <Venue settings={settings} />
+      <Venue settings={settings} timesAbove={schedule.published && schedule.items.length > 0} />
       <Tickets settings={settings} />
       <PartnerBand settings={settings} />
       <Team team={team} settings={settings} />

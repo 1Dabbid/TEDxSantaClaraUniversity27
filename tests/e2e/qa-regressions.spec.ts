@@ -32,6 +32,39 @@ test.describe('first screen on a small phone', () => {
   });
 });
 
+test.describe('the homepage on a phone does not say things twice', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('Venue leaves the times to Schedule, keeps the map with the address, and the footer lists sit side by side', async ({ page }) => {
+    await page.goto('/');
+    await settle(page, 1000);
+    const venue = page.locator('[data-section="venue"]');
+    await expect(venue.getByRole('link', { name: /Open in Maps/ })).toHaveCount(1);
+    await expect(venue.locator('address')).toContainText(/\d{5}/);
+    const place = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const map = [...document.querySelectorAll<HTMLElement>('[data-section="venue"] a.btn')].find((a) => a.offsetParent)!;
+      const site = document.querySelector('nav[aria-labelledby="footer-site"]')!;
+      return {
+        fromAddress: box(map).top - box(document.querySelector('[data-section="venue"] address')!).bottom,
+        plate: box(document.querySelector('[data-venue-plate]')!).height,
+        site: box(site).right,
+        beside: box(site.nextElementSibling!).left,
+        siteTop: box(site).top,
+        besideTop: box(site.nextElementSibling!).top,
+        wide: document.documentElement.scrollWidth,
+      };
+    });
+    expect(place.fromAddress).toBeLessThan(80);
+    expect(place.plate).toBeLessThan(140);
+    expect(place.beside).toBeGreaterThan(place.site);
+    expect(Math.abs(place.besideTop - place.siteTop)).toBeLessThan(2);
+    expect(place.wide).toBe(390);
+    // Said once: where Schedule shows the times, Venue does not repeat them.
+    if (await page.locator('[data-section="schedule"] time').count()) await expect(venue.getByText(/^Doors:/)).toBeHidden();
+  });
+});
+
 test('mailto links to the event inboxes carry a subject', async ({ page }) => {
   await page.goto('/');
   const hrefs = await page.locator('a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
