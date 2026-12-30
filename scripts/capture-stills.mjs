@@ -50,7 +50,8 @@ const ONLY = (process.env.STILLS_ONLY ?? '').split(',').map((s) => s.trim()).fil
  *
  * A shot the camera never makes on the page adds `cam` (position, target, fov: the scene's own
  * ?cam= override), `tune` (look values held for the shot, window.__sceneTune) and, if it needs
- * them, its own `quality` and `context`. It gets a page of its own.
+ * them, its own `quality` and `context` (a frame larger than the output is scaled down to it). It
+ * gets a page of its own.
  */
 const CLOSING_LIGHT = { exposure: 1, cone: 0.75, spot: 1, key: 0.9, rim: 1.4, env: 1, dof: 0.35, vignette: 0.6, shade: 0, scrim: 0, scrimEdge: 0, band: 0 };
 const SHOTS = [
@@ -63,16 +64,22 @@ const SHOTS = [
   { name: 'venue', landscape: { J: 4.5 }, portrait: { J: 4.5 } },
   // The end of the page (Newsletter.tsx): the lit stage from the back row at the end of the Tickets
   // count, the house full. Wide: the stage at the right, clear of the headline. Tall: from the top of
-  // the aisle, the stage in the upper half; high tier too (drawn at output size, antialiased).
+  // the aisle, the stage in the upper half; high tier too. Drawn larger than the output: the stand is a pixel
+  // or two wide from here.
   {
     name: 'closing',
-    landscape: { J: 5.97, cam: [1.5, 2.2, 13.4, -3.7, 0.3, 0, 30], tune: { ...CLOSING_LIGHT, focusX: 0.79, focusY: 0.55 } },
+    landscape: {
+      J: 5.97,
+      cam: [1.5, 2.2, 13.4, -3.7, 0.3, 0, 30],
+      tune: { ...CLOSING_LIGHT, focusX: 0.79, focusY: 0.55 },
+      context: { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.5 },
+    },
     portrait: {
       J: 5.97,
       cam: [2.7, 2.1, 13.3, 0, -1.45, 0, 50],
       tune: { ...CLOSING_LIGHT, focusX: 0.5, focusY: 0.66 },
       quality: 'high',
-      context: { viewport: { width: 780, height: 1560 }, deviceScaleFactor: 1 },
+      context: { viewport: { width: 780, height: 1560 }, deviceScaleFactor: 1.5 },
     },
   },
 ];
@@ -243,7 +250,7 @@ async function captureOrientation(browser, sharp, base, orient, shots) {
     let png;
     for (let attempt = 0; attempt < 4; attempt++) {
       const s = await settle(page, J, { frames: 24 + attempt * 24, clamped });
-      png = await page.screenshot({ type: 'png' });
+      png = await page.screenshot({ timeout: 180_000, type: 'png' });
       const b = await brightness(sharp, png);
       log(`${orient} ${shot.name}: J=${s.J.toFixed(3)} step=${s.step} post=${s.post} mean=${b.mean.toFixed(1)} peak=${b.peak} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
       if (s.step !== 0) log(`  warning: the scene stepped its quality down (step ${s.step}); is ?perf=off honoured?`);
@@ -253,6 +260,7 @@ async function captureOrientation(browser, sharp, base, orient, shots) {
     }
     if (!png) throw new Error(`${orient} ${shot.name}: the frame stayed black`);
     const [w, h] = o.size;
+    if (own.context) png = await sharp(png).resize(w, h).png().toBuffer();
     const meta = await sharp(png).metadata();
     if (meta.width !== w || meta.height !== h) throw new Error(`${orient} ${shot.name}: got ${meta.width}x${meta.height}, want ${w}x${h}`);
     await writeFile(path.join(RAW, `${shot.name}-${orient}.png`), png);

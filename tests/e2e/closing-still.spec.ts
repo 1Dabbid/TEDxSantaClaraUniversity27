@@ -41,6 +41,11 @@ test.describe('closing still', () => {
     await expect(closing(page)).toBeVisible();
   });
 
+  test('nothing of the live scene shows through: the section is opaque black', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.locator('#newsletter').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
+  });
+
   test('phones: the portrait frame, with the stage above the headline', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();

@@ -24,7 +24,15 @@
   inset: 0;
   background:
     linear-gradient(to right, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.5) 42%, rgb(0 0 0 / 0) 66%),
-    linear-gradient(to bottom, rgb(0 0 0 / 0) 52%, rgb(0 0 0 / 0.5) 66%);
+    linear-gradient(to bottom, rgb(0 0 0 / 0) 52%, rgb(0 0 0 / 0.7) 66%);
+}
+
+/* Black behind it, not a scrim: after a jump down the page the live canvas can still be on its last
+   frame, a second microphone behind this one. */
+@media screen {
+  .room {
+    background: #000;
+  }
 }
 
 /* Tall: the picture first, the words under it. The copy fills the width here, so the section opens
@@ -39,7 +47,7 @@
     transform-origin: 50% 36%;
   }
   .closing::after {
-    background: linear-gradient(to bottom, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.78) 54%);
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0) 41%, rgb(0 0 0 / 0.75) 46%);
   }
   @media (forced-colors: none) {
     :global(html:not(.save-data)) .room {
