@@ -3,6 +3,7 @@ import { getSchedule, getSettings } from '@/lib/content';
 import { jsonLdString, pageJsonLd } from '@/lib/jsonld';
 import { topicPageMetadata } from '@/lib/page-meta';
 import { SITE_NAME, venueLine } from '@/lib/site';
+import { AddToCalendar } from '@/components/ui/AddToCalendar';
 import { Button } from '@/components/ui/Button';
 import { ClauseNo, JsonLd } from '@/components/print/Print';
 import { ScheduleTimeline } from '@/components/sections/ScheduleTimeline';
@@ -61,7 +62,9 @@ export default async function SchedulePage() {
             ...timeFacts(settings),
           ]}
           factsNote={timesNoteOf(settings)}
-        />
+        >
+          {settings.dateValid ? <AddToCalendar settings={settings} /> : null}
+        </PageHeader>
       </section>
 
       <section aria-labelledby="running-order-title" className="shell pb-24 sm:pb-32">

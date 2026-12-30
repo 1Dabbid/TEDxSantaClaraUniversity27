@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { analyticsEnabled, enableAnalytics, track, type Place, type SiteTier, type TicketStateParam } from '@/lib/analytics';
+import { calendarLinkKind } from '@/lib/calendar-links';
 import { SCENE_LIKELY_CLASS, SCENE_SLOW_EVENT, SCENE_SLOW_KEY } from '@/lib/motion-pref';
 import { getQuality, getReduceMotion, sceneEnabled, subscribeQuality } from '@/lib/quality';
 import { TICKET_CHECKOUT_ID } from '@/lib/tickets';
@@ -248,6 +249,9 @@ export default function Analytics({ id, ticketState, links }: Props) {
         track('interest_form_click', { place: placeOf(target) });
       } else if (sameUrl(target.href, links.newsletter)) {
         track('newsletter_click', { place: placeOf(target) });
+      } else {
+        const kind = calendarLinkKind(target, window.location.origin);
+        if (kind) track('calendar_click', { place: placeOf(target), kind });
       }
     };
     // Capture phase: the motion engine handles some clicks itself (in-page scrolling).

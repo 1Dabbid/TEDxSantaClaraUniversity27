@@ -167,7 +167,7 @@ test.describe('analytics on (test Measurement ID)', () => {
     expect((await queue(page)).filter((c) => c[0] === 'config')).toHaveLength(1);
   });
 
-  test('ticket, mailing-list and interest-form clicks say where they were clicked', async ({ page, context }) => {
+  test('ticket, mailing-list, interest-form and calendar clicks say where they were clicked', async ({ page, context }) => {
     const state = contentValue('tickets.yaml', 'ticketState').replace(/-/g, '_');
     const newsletter = contentValue('contact.yaml', 'newsletterUrl');
     const interest = contentValue('tickets.yaml', 'interestUrl');
@@ -201,6 +201,21 @@ test.describe('analytics on (test Measurement ID)', () => {
       await page.goto('/team?quality=static');
       await page.locator(`section[aria-labelledby="next-title"] a[href="${interest}"]`).click();
       await expect.poll(() => events(page, 'interest_form_click')).toEqual([{ place: 'closing_band' }]);
+    }
+
+    // The calendar links, on the page and (while there is nothing to buy yet) in Tickets.
+    const calendar = () => page.locator('[data-add-to-calendar]');
+    await page.goto('/schedule?quality=static');
+    await calendar().getByRole('link', { name: /Google Calendar/ }).click();
+    await calendar().getByRole('link', { name: /Apple or Outlook/ }).click();
+    await expect.poll(() => events(page, 'calendar_click')).toEqual([
+      { place: 'page', kind: 'google' },
+      { place: 'page', kind: 'file' },
+    ]);
+    await page.goto('/?quality=static');
+    if (await calendar().count()) {
+      await calendar().getByRole('link', { name: /Apple or Outlook/ }).click();
+      await expect.poll(() => events(page, 'calendar_click')).toEqual([{ place: 'tickets', kind: 'file' }]);
     }
 
     // Only the fixed words are sent: no link address, and never anything like an email address.

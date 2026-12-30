@@ -5,7 +5,9 @@ import {
   TICKET_CHECKOUT_ID,
   ticketLinkPending,
   ticketSaleLine,
+  ticketsBuyable,
 } from "@/lib/tickets";
+import { AddToCalendar } from "@/components/ui/AddToCalendar";
 import { Button } from "@/components/ui/Button";
 import { WatchLive } from "@/components/ui/WatchLive";
 import { SectionLabel } from "@/components/ui/SectionLabel";
@@ -296,13 +298,21 @@ export async function Tickets({ settings }: { settings: Settings }) {
               <p data-reveal="fade" className="mt-8 max-w-xl text-lg text-mute">
                 {body}
               </p>
-              <div className="mt-10 flex flex-wrap items-center gap-4">
-                <TicketAction settings={settings} showFaq={showFaq} />
-                <WatchLive
-                  url={settings.livestreamUrl}
-                  size="lg"
-                  className="sm:ml-3"
-                />
+              {/* The calendar links stand beside the button from xl up, where they add no height: the
+                  counter below, and the microphone placed by it, stay where they are. */}
+              <div className="mt-10 flex flex-col gap-x-8 gap-y-7 xl:flex-row xl:flex-wrap xl:items-center">
+                <div className="flex flex-wrap items-center gap-4 empty:hidden">
+                  <TicketAction settings={settings} showFaq={showFaq} />
+                  <WatchLive
+                    url={settings.livestreamUrl}
+                    size="lg"
+                    className="sm:ml-3"
+                  />
+                </div>
+                {/* Once tickets can be bought, buying one is the only thing to do here. */}
+                {ticketsBuyable(settings) ? null : (
+                  <AddToCalendar settings={settings} />
+                )}
               </div>
             </div>
 
