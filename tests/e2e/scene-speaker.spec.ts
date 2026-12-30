@@ -265,12 +265,61 @@ test.describe("the speaker's view and the seat counter", () => {
       [844, 390],
     ])
       expect(await barrelX(w, h), `${w}x${h}`).toBeGreaterThan(0.6);
-    // A tablet held upright keeps the phone's hero: the microphone in the lower middle, under the stacked copy.
+    // A tablet held upright has the phone's hero: the microphone at the right of the frame, beside the stacked copy.
     await page.setViewportSize({ width: 768, height: 1024 });
     await ready(page);
     const head = await page.evaluate(() => (window as unknown as { __sceneSim: Sim }).__sceneSim.place([0])[0].head);
-    expect(head[0]).toBeGreaterThan(0.38);
-    expect(head[0]).toBeLessThan(0.55);
-    expect(head[1]).toBeGreaterThan(0.55);
+    expect(head[0]).toBeGreaterThan(0.58);
+    expect(head[0]).toBeLessThan(0.75);
+    expect(head[1]).toBeGreaterThan(0.42);
   });
+
+  // The phone's hero: the microphone stands lit beside the copy, its grille clear of every line, and
+  // nothing as tall as the hero is painted over it.
+  for (const size of [
+    { width: 320, height: 693 },
+    { width: 360, height: 740 },
+    { width: 390, height: 660 },
+    { width: 390, height: 844 },
+    { width: 412, height: 915 },
+    { width: 430, height: 932 },
+    { width: 820, height: 1180 },
+  ]) {
+    test(`tall frame ${size.width}x${size.height}: the hero's grille is right of the copy and clear of it`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await ready(page);
+      const r = await page.evaluate(() => {
+        const sim = (window as unknown as { __sceneSim: Sim }).__sceneSim;
+        const pl = sim.place([0])[0];
+        const rPx = (0.0262 / (pl.headM * 2 * Math.tan((pl.fov * Math.PI) / 360))) * window.innerHeight;
+        const x = pl.head[0] * window.innerWidth;
+        const y = pl.head[1] * window.innerHeight;
+        // The headline apart, by the foot of its letters: its line boxes are much taller than they are.
+        const pen = document.createElement('canvas').getContext('2d')!;
+        const words = [...document.querySelectorAll<HTMLElement>('#hero-title [data-hero-word]')].map((w) => {
+          const style = getComputedStyle(w);
+          pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const ink = pen.measureText(w.textContent!);
+          const text = document.createRange();
+          text.selectNodeContents(w);
+          return Math.max(...[...text.getClientRects()].map((q) => q.bottom)) - ink.fontBoundingBoxDescent + ink.actualBoundingBoxDescent;
+        });
+        const wordRight = Math.max(...[...document.querySelectorAll('#hero-title [data-hero-word]')].map((w) => w.getBoundingClientRect().right));
+        const headAir = Math.max(y - rPx - Math.max(...words), x - rPx - wordRight);
+        const air = Math.min(...sim.copyBoxes().filter((b) => b[4] !== 'p' && (b[3] - b[1]) * window.innerHeight < 60).map((b) => Math.hypot(Math.max(b[0] * window.innerWidth - x, 0, x - b[2] * window.innerWidth), Math.max(b[1] * window.innerHeight - y, 0, y - b[3] * window.innerHeight)) - rPx));
+        return { hero: sim.hero(), head: pl.head, rPx, air, headAir, words, wash: getComputedStyle(document.querySelector('.hero-scrim')!).backgroundImage };
+      });
+      expect(r.head[0], 'at the right').toBeGreaterThan(0.6);
+      expect(r.head[0] * size.width + r.rPx, 'in the frame').toBeLessThanOrEqual(size.width + 1);
+      expect(r.headAir, `the grille is under the headline or beside it (grille at ${r.head}, letters end at ${r.words})`).toBeGreaterThan(3);
+      expect(r.air, `air between the grille and the smaller lines (grille at ${r.head})`).toBeGreaterThan(4);
+      expect(r.wash).toBe('none');
+      // The same place however far the page is scrolled: the hero's own motion does not move it.
+      await scrollToJ(page, 0.8);
+      await page.waitForTimeout(400);
+      const later = await page.evaluate(() => (window as unknown as { __sceneSim: Sim }).__sceneSim.hero());
+      expect(Math.abs(later.heroX! - r.hero.heroX!)).toBeLessThan(0.0101);
+      expect(Math.abs(later.heroY! - r.hero.heroY!)).toBeLessThan(0.0101);
+    });
+  }
 });

@@ -37,8 +37,9 @@ function wordEm(word: string): number {
  * run and keeps its kerning), and the facts and buttons settle (readable from the first frame). HeroMotion adds the scroll-out.
  *
  * Phones: one word per line, sized to fill the column (see wordEm), bold. The
- * facts stack in a narrow left column so the lower right stays open for the
- * mic, with a local scrim behind the text only.
+ * facts stack in a narrow left column so the right stays open for the mic,
+ * each block with a soft scrim of its own (.hero-local) for the moment the mic
+ * rises behind it.
  */
 export function Hero({ settings, speakersAnnounced }: { settings: Settings; speakersAnnounced: boolean }) {
   const cta = ticketCta(settings);
@@ -52,7 +53,7 @@ export function Hero({ settings, speakersAnnounced }: { settings: Settings; spea
   return (
     <SectionShell id="hero" scrim="none" className="flex min-h-[calc(100svh-var(--header-h))] flex-col overflow-x-clip">
       {/* Local scrim behind the text column only; the mic (right third on
-          desktop, lower right on phones) is left clean. */}
+          desktop, beside the tagline and the buttons on phones) is left clean. */}
       <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0 -z-10" />
       <div
         aria-hidden="true"
@@ -60,8 +61,9 @@ export function Hero({ settings, speakersAnnounced }: { settings: Settings; spea
       />
       <div data-hero className="shell flex flex-1 flex-col justify-end pb-10 pt-10 sm:pb-16 sm:pt-16">
         {/* The h1 holds the visible event-name line and the theme; the scroll-out
-            (data-hero-title) still moves only the theme, as before. */}
-        <h1 id="hero-title">
+            (data-hero-title) still moves only the theme, as before. It and the buttons stay
+            above the soft scrims of the blocks next to them (.hero-local). */}
+        <h1 id="hero-title" className="relative z-[1]">
         <span className="fine-print block">
           <span className="hero-type" style={{ '--steps': settings.eventName.length + caption.length + 3 } as CSSProperties}>
             <span className="tracking-normal normal-case text-white">{settings.eventName}</span>
@@ -97,12 +99,12 @@ export function Hero({ settings, speakersAnnounced }: { settings: Settings; spea
           <p
             data-hero-seq
             style={seq(0)}
-            className="mt-6 max-w-[12.75rem] text-lg text-balance text-mute min-[400px]:max-w-[15rem] sm:max-w-xl sm:text-2xl sm:leading-snug"
+            className="hero-tagline hero-local mt-6 max-w-[12.75rem] text-lg text-balance text-mute max-[359.98px]:text-base sm:max-w-xl sm:text-2xl sm:leading-snug"
           >
             {settings.themeTagline}
           </p>
 
-          <div className="hero-facts relative mt-7 max-w-[15.5rem] max-sm:order-2 sm:mt-12 sm:max-w-[min(54rem,56vw)]">
+          <div className="hero-facts hero-local relative mt-7 max-w-[15.5rem] max-sm:order-2 sm:mt-12 sm:max-w-[min(54rem,56vw)]">
             <span aria-hidden="true" className="hero-rule absolute inset-x-0 top-0 h-px origin-left bg-white/15" />
             <dl data-hero-seq style={seq(1)} className="grid grid-cols-1 gap-y-3.5 pt-5 sm:grid-cols-3 sm:gap-6 sm:pt-6">
               <div>
@@ -132,7 +134,7 @@ export function Hero({ settings, speakersAnnounced }: { settings: Settings; spea
             </dl>
           </div>
 
-          <div data-hero-seq style={seq(2)} className="mt-7 flex flex-wrap items-center gap-3 max-sm:order-1 sm:mt-10">
+          <div data-hero-seq style={seq(2)} className="relative z-[1] mt-7 flex flex-wrap items-center gap-3 max-sm:order-1 sm:mt-10">
             <Button href={cta.href} size="lg" aria-label={cta.ariaLabel} className="max-sm:px-6">
               Tickets
             </Button>
@@ -158,7 +160,7 @@ export function Hero({ settings, speakersAnnounced }: { settings: Settings; spea
 
           <div className="mt-8 flex items-end justify-between gap-8 max-sm:order-3 sm:mt-12">
             {heroFootnote ? (
-              <p data-hero-seq style={seq(3)} className="fine-print max-w-lg">
+              <p data-hero-seq style={seq(3)} className="hero-local fine-print max-w-lg">
                 {heroFootnote}
               </p>
             ) : (

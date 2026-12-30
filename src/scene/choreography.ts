@@ -1262,6 +1262,11 @@ const MACRO_PORTRAIT = { ...MACRO, fov: 34, exposure: 1.05, dof: 0.6, key: 0.8, 
 const HERO_PORTRAIT_LOOK = { fov: 34, exposure: 1.15, drift: 0.008, parallax: 0, cone: 0.02, spot: 0.15, key: 0.75, rim: 3.4, rimAng: 0.75, haze: 0.2, vignette: 0.72 };
 // The barrel slides up behind the hero title: keep it dim there.
 const PUSH_PORTRAIT_LOOK = { fov: 32, exposure: 0.78, dof: 0.3, drift: 0.004, cone: 0.015, spot: 0.1, key: 0.7, keyCam: 0.7, kx: 1.1, ky: 1.8, kz: 0.4, rim: 1.2, rimAng: 0.9, haze: 0.2, vignette: 0.75, env: 0.5, scrim: 0.6, scrimEdge: 0.9, shade: 1 };
+/**
+ * The same moment in a frame taller than wide, where the microphone stands at the right, beside the
+ * hero's copy (tallOpening): the barrel comes up on the open side of the frame, so it stays lit.
+ */
+const PUSH_TALL_LOOK = { ...PUSH_PORTRAIT_LOOK, exposure: 0.95, scrim: 0.45, shade: 0 };
 const P0 = { parallax: 0 };
 
 /** Phones: the low pass from further off and less low (the subject stays small and high while copy passes). */
@@ -1280,6 +1285,11 @@ const CROSSING_DIM = { key: 0, rim: 0.05, env: 0.08 };
 
 /** The phone frame the portrait move is written for (width / height). */
 const PORTRAIT_ASPECT = 0.46;
+/** The hero's anchor there when the layout is not measured, and the limits of the measured one (contentLayout.ts, measureHero). */
+const TALL_HERO_X = 0.76;
+const TALL_HERO_Y = 0.63;
+export const TALL_HERO_X_RANGE = [0.7, 0.785] as const;
+export const TALL_HERO_Y_RANGE = [0.5, 0.72] as const;
 
 /*
  * Portrait: the same story with smaller angles where the narrow frame needs them: the same orbit
@@ -1394,11 +1404,12 @@ const PORTRAIT_MOVE: Move = {
       [6.0, 0.104],
     ],
   },
-  // The macro pushes the barrel right, part of it off the frame, away from the theme's body copy;
+  // The hero's microphone stands at the right, beside the copy (tallOpening: measured from the layout),
+  // and the macro keeps the barrel right, part of it off the frame, away from the theme's body copy;
   // over the end of Tickets the keys place the grille (endKeys).
   ax: [
-    [0.4, 0.5],
-    [0.5, 0.505],
+    [0.4, TALL_HERO_X],
+    [0.5, TALL_HERO_X],
     [1.4, 0.665],
     [1.5, 0.67],
     [1.8, 0.665],
@@ -1411,8 +1422,8 @@ const PORTRAIT_MOVE: Move = {
   // where the stage lands; over the end of Tickets the grille comes down through the seat counter and
   // rides up under its caption, above the page below Tickets as it comes up (endKeys).
   ay: [
-    [0.4, 0.66],
-    [0.5, 0.655],
+    [0.4, TALL_HERO_Y],
+    [0.5, TALL_HERO_Y - 0.005],
     [1.45, 0.528],
     [2.4, 0.4],
     [2.7, 0.385],
@@ -1451,7 +1462,7 @@ const PORTRAIT_MOVE: Move = {
   looks: {
     open: [
       lk(0.45, HERO_PORTRAIT_LOOK),
-      lk(0.8, PUSH_PORTRAIT_LOOK),
+      lk(0.8, PUSH_TALL_LOOK),
       lk(1.2, MACRO_PORTRAIT, { kx: 0.6, ky: 2.3, kz: 0.3 }),
       lk(1.4, MACRO_PORTRAIT, { kx: 1.0, ky: 2.2, kz: 0.3 }),
       lk(1.6, MACRO_PORTRAIT, { kx: 1.3, ky: 2.0, kz: 0.3, dof: 0.5, motes: 0.8 }),
@@ -1639,7 +1650,7 @@ export type ShotOptions = {
   speakersX?: number;
   venueX?: number;
   ticketsX?: number;
-  /** The hero's anchor x, measured: the grille clear of the headline (landscape), or of the headline and the facts row (the portrait move in a wide-copy window). */
+  /** The hero's anchor x, measured: the grille clear of the headline (landscape), of the headline and the facts row (the portrait move in a wide-copy window), or of the copy it stands beside (a frame taller than wide). */
   heroX?: number;
   /**
    * The portrait move in a window that is not taller than wide (wideCopyFraming): whether the
@@ -1651,6 +1662,7 @@ export type ShotOptions = {
    * There, under 640 px wide, in a window where the headline runs most of the width: the hero's
    * anchor height, measured, so the grille stands under the headline and beside the copy below it.
    * Not set where the grille stands beside the headline, as from 640 px (a window clearly wider than tall).
+   * Always set in a frame taller than wide (tallOpening).
    */
   heroY?: number;
   /**
@@ -1745,7 +1757,7 @@ function wideOpening(heroX: number | undefined, heroY: number | undefined): Pick
   const hx = Math.min(WIDE_HERO_X_RANGE[1], Math.max(WIDE_HERO_X_RANGE[0], heroX ?? WIDE_HERO_X));
   const hy = Math.min(WIDE_HERO_Y_LOWEST, Math.max(WIDE_HERO_Y, heroY ?? WIDE_HERO_Y));
   const out = Math.max(hx + 0.003, WIDE_MACRO_X + WIDE_PUSH_AIR);
-  const open = PORTRAIT_MOVE.looks.open;
+  const open = PORTRAIT_MOVE.looks.open.map((k) => (k.at === 0.8 ? lk(0.8, PUSH_PORTRAIT_LOOK) : k));
   return {
     ax: [[0.4, hx], [0.5, hx + 0.003], [0.95, out], [1.05, out], [1.4, WIDE_MACRO_X], [1.5, WIDE_MACRO_X + 0.005], [1.8, WIDE_MACRO_X], ...PORTRAIT_MOVE.ax.filter(([j]) => j >= 2.8)],
     ay: [[0.4, hy], [0.5, hy], ...PORTRAIT_MOVE.ay.filter(([j]) => j > 0.5)],
@@ -1779,6 +1791,22 @@ const SIDEWAYS_LOOKS: Move['looks'] = {
   ],
 };
 
+/**
+ * The opening of the portrait move in a frame taller than wide (phones, a tablet held upright): the
+ * hero's microphone at the right of the frame, its grille under or beside the headline and clear of
+ * the tagline and the buttons (`heroX`, `heroY`, measured from the layout: contentLayout.ts,
+ * measureHero), from where the push in carries it to the macro.
+ */
+function tallOpening(heroX: number | undefined, heroY: number | undefined): Pick<Move, 'ax' | 'ay' | 'looks'> {
+  const hx = heroX ?? TALL_HERO_X;
+  const hy = heroY ?? TALL_HERO_Y;
+  return {
+    ax: [[0.4, hx], [0.5, hx], ...PORTRAIT_MOVE.ax.filter(([j]) => j > 0.5)],
+    ay: [[0.4, hy], [0.5, hy - 0.005], ...PORTRAIT_MOVE.ay.filter(([j]) => j > 0.5)],
+    looks: PORTRAIT_MOVE.looks,
+  };
+}
+
 /** The shot list for the current page content (defaults reproduce DESKTOP_SHOTS / PORTRAIT_SHOTS). */
 export function shotsFor(portrait: boolean, opts: ShotOptions): Shot[] {
   if (portrait) {
@@ -1786,7 +1814,7 @@ export function shotsFor(portrait: boolean, opts: ShotOptions): Shot[] {
     if (!opts.ticketsRoom && (!opts.aspect || Math.abs(opts.aspect - PORTRAIT_ASPECT) < 0.03)) return PORTRAIT_SHOTS;
     const end = endKeys(END_PORTRAIT, opts.ticketsRoom ?? ROOM_PORTRAIT, opts.aspect ?? PORTRAIT_ASPECT);
     // A window with the wide copy layout opens on its own hero and macro (wideOpening).
-    const open = opts.wideCopy ? wideOpening(opts.heroX, opts.heroY) : PORTRAIT_MOVE;
+    const open = opts.wideCopy ? wideOpening(opts.heroX, opts.heroY) : tallOpening(opts.heroX, opts.heroY);
     return moveShots(PORTRAIT_MOVE, {
       ax: [...open.ax.filter(([j]) => j < END_PORTRAIT.from), ...end.ax],
       ay: [...open.ay.filter(([j]) => j < END_PORTRAIT.from), ...end.ay],

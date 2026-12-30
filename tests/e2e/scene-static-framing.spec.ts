@@ -95,9 +95,9 @@ test.describe('static tier: the stills follow the live scene’s framing rule', 
       );
       if (w.stage === 'portrait') expect(stage.barrel[0], `${w.width}x${w.height}`).toBeLessThan(0.58);
       else expect(stage.barrel[0], `${w.width}x${w.height}`).toBeGreaterThan(0.6);
-      // The hero: the grille at the right beside the copy (landscape frame), or in the middle under it (portrait frame).
-      if (w.opening === 'portrait') expect(hero.head[0], `${w.width}x${w.height} hero`).toBeLessThan(0.56);
-      else expect(hero.head[0], `${w.width}x${w.height} hero`).toBeGreaterThan(0.6);
+      // The hero: the grille at the right beside the copy in both, in a tall window lower down (beside the tagline, under or beside the headline).
+      expect(hero.head[0], `${w.width}x${w.height} hero`).toBeGreaterThan(0.6);
+      if (w.opening === 'portrait') expect(hero.head[1], `${w.width}x${w.height} hero`).toBeGreaterThan(0.42);
     }
   });
 });
