@@ -18,7 +18,7 @@ export function Reticle() {
   const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
   return (
     <svg viewBox="0 0 320 320" aria-hidden="true" data-reticle className="block size-full" fill="none">
-      <g stroke="currentColor" className="text-white/20" strokeWidth="1" vectorEffect="non-scaling-stroke">
+      <g stroke="currentColor" className="text-white/20" strokeWidth="1" data-reticle-rings>
         <circle cx="160" cy="160" r="150" />
         <circle cx="160" cy="160" r="104" strokeDasharray="2 6" />
         <circle cx="160" cy="160" r="52" />
@@ -124,7 +124,7 @@ export function Venue({ settings, timesAbove }: { settings: Settings; timesAbove
                 <span className="fine-print text-right text-mute">{keepTedxCase(settings.venueCampus)}</span>
               ) : null}
             </div>
-            <div className="mx-auto mt-5 aspect-square w-full max-w-[15rem] max-sm:m-0 max-sm:w-14 max-sm:shrink-0 max-sm:[&_[data-reticle-letters]]:hidden">
+            <div className="mx-auto mt-5 aspect-square w-full max-w-[15rem] max-sm:m-0 max-sm:w-14 max-sm:shrink-0 max-sm:[&_[data-reticle-letters]]:hidden max-sm:[&_[data-reticle-rings]>*]:[vector-effect:non-scaling-stroke]">
               <Reticle />
             </div>
             <figcaption className="mt-6 border-t border-white/15 pt-5 max-sm:mt-0 max-sm:border-0 max-sm:pt-0">
