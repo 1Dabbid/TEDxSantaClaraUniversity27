@@ -888,6 +888,9 @@ function heroAx(hx: number): [number, number][] {
 
 /** Hero, Speakers, Venue and Tickets x when the layout is not measured (1440 wide). */
 const HERO_X = 0.68;
+/** The hero's anchor height, and the lowest it is held at under the header of a short frame (contentLayout.ts, measureHero). */
+export const HERO_Y = 0.4;
+export const HERO_Y_LOWEST = 0.48;
 const SPEAKERS_X = 0.73;
 const VENUE_X = 0.64;
 const TICKETS_X = 0.56;
@@ -1161,8 +1164,8 @@ const DESKTOP_MOVE: Move = {
     ...endKeys(END_DESKTOP, ROOM_DESKTOP, 1.7).ax,
   ],
   ay: [
-    [0.45, 0.4],
-    [0.6, 0.418],
+    [0.45, HERO_Y],
+    [0.6, HERO_Y + 0.018],
     [1.3, 0.495],
     [1.45, ANCHOR_MACRO[1]],
     [1.9, 0.49],
@@ -1662,7 +1665,8 @@ export type ShotOptions = {
    * There, under 640 px wide, in a window where the headline runs most of the width: the hero's
    * anchor height, measured, so the grille stands under the headline and beside the copy below it.
    * Not set where the grille stands beside the headline, as from 640 px (a window clearly wider than tall).
-   * Always set in a frame taller than wide (tallOpening).
+   * Always set in a frame taller than wide (tallOpening). In the landscape move, set in a frame so
+   * short that the header would cover the grille (a phone on its side).
    */
   heroY?: number;
   /**
@@ -1833,7 +1837,8 @@ export function shotsFor(portrait: boolean, opts: ShotOptions): Shot[] {
   if (opts.speakersTba && !measured) return DESKTOP_SHOTS;
   // The grille's place over the end of Tickets, for the seat counter as this frame lays it out.
   const end = endKeys(END_DESKTOP, opts.ticketsRoom ?? ROOM_DESKTOP, opts.aspect ?? 1.7);
-  const ay0 = opts.speakersTba ? DESKTOP_MOVE.ay : (DESKTOP_ANNOUNCED.ay ?? DESKTOP_MOVE.ay);
+  const lower = Math.max(0, Math.min(HERO_Y_LOWEST, opts.heroY ?? HERO_Y) - HERO_Y);
+  const ay0 = (opts.speakersTba ? DESKTOP_MOVE.ay : (DESKTOP_ANNOUNCED.ay ?? DESKTOP_MOVE.ay)).map(([j, y]): [number, number] => [j, j < 1 ? y + lower : y]);
   const keys = measured
     ? {
         ax: [...heroAx(hx), ...DESKTOP_MOVE.ax.filter(([j]) => j > 0.6 && j < 2.9), ...stageAx(sx, vx, tx), ...end.ax],

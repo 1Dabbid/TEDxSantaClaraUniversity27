@@ -274,11 +274,29 @@ test.describe("the speaker's view and the seat counter", () => {
     expect(head[1]).toBeGreaterThan(0.42);
   });
 
+  for (const size of [
+    { width: 667, height: 375 },
+    { width: 844, height: 390 },
+  ]) {
+    test(`phone on its side ${size.width}x${size.height}: the hero's grille stands whole under the header`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await ready(page);
+      const r = await page.evaluate(() => {
+        const pl = (window as unknown as { __sceneSim: Sim }).__sceneSim.place([0])[0];
+        const rPx = (0.0262 / (pl.headM * 2 * Math.tan((pl.fov * Math.PI) / 360))) * window.innerHeight;
+        return { top: pl.head[1] * window.innerHeight - rPx, bar: document.querySelector('.site-header')!.getBoundingClientRect().bottom };
+      });
+      expect(r.top).toBeGreaterThan(r.bar);
+      expect(r.top).toBeLessThan(r.bar + 40);
+    });
+  }
+
   // The phone's hero: the microphone stands lit beside the copy, its grille clear of every line, and
   // nothing as tall as the hero is painted over it.
   for (const size of [
     { width: 320, height: 693 },
     { width: 360, height: 740 },
+    { width: 360, height: 840 },
     { width: 390, height: 660 },
     { width: 390, height: 844 },
     { width: 412, height: 915 },

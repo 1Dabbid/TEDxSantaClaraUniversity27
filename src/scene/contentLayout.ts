@@ -1,4 +1,4 @@
-import { portraitFraming, TALL_HERO_X_RANGE, TALL_HERO_Y_RANGE, WIDE_COPY_MIN_WIDTH, WIDE_HERO_X_RANGE, WIDE_HERO_Y, WIDE_HERO_Y_LOWEST, WIDE_HERO_Y_MAX, wideCopyFraming } from './choreography';
+import { HERO_Y, HERO_Y_LOWEST, portraitFraming, TALL_HERO_X_RANGE, TALL_HERO_Y_RANGE, WIDE_COPY_MIN_WIDTH, WIDE_HERO_X_RANGE, WIDE_HERO_Y, WIDE_HERO_Y_LOWEST, WIDE_HERO_Y_MAX, wideCopyFraming } from './choreography';
 
 /**
  * Measurements of the page copy that the camera move adapts to (landscape).
@@ -130,6 +130,9 @@ function textRight(root: Node, limit: number): number {
  * stands at the right too: under the headline and beside the tagline and the
  * buttons on a phone, beside the headline on a tablet (tallHero).
  *
+ * On a phone on its side, only `heroY` differs from the desktop's hero: the
+ * grille stands clear under the header.
+ *
  * Nothing is set without the hero.
  */
 export type HeroPlace = { heroX?: number; heroY?: number; wideCopy: boolean };
@@ -141,6 +144,11 @@ export type HeroPlace = { heroX?: number; heroY?: number; wideCopy: boolean };
  * edge is taken to be (a little over `left` plus `radius`).
  */
 const GRILLE = { left: 0.047, up: 0.064, radius: 0.069, edge: 0.123 } as const;
+
+/** Frames shorter than this (px): the header could cover the top of the grille in the landscape hero. */
+const SHORT_FRAME = 560;
+/** There, how far above the anchor the grille's top is, with a little air (frame heights). */
+const SHORT_HERO_REACH = 0.26;
 
 type Box = { right: number; bottom: number };
 
@@ -183,6 +191,8 @@ function grilleAir(ax: number, ay: number, lines: Box[], vw: number, vh: number)
 
 /** Air (px) kept between the microphone and the hero's copy in a frame taller than wide. */
 const TALL_AIR_PX = 10;
+/** How far past the limit of the anchor (frame widths) a line of text may still push it, in a narrow, very tall window. */
+const TALL_TEXT_SLACK = 0.025;
 
 /**
  * How far left of the anchor the hero's microphone reaches at a height `v` under the anchor (both
@@ -212,8 +222,9 @@ function layoutPlace(el: HTMLElement): { x: number; y: number } {
  * The hero's anchor in a frame taller than wide: for every height in range, the furthest left the
  * microphone can stand clear of the copy beside it, then the height that needs the least room. On
  * the narrowest phones there is no room beside the buttons: it is held at the limit there, so the
- * engraving stays in the frame, and the barrel passes behind the end of the second button (which
- * has its own dark backing), not behind the words.
+ * engraving stays in the frame, at the height where it reaches least far into the copy, and the
+ * barrel passes behind the end of the second button (which has its own dark backing), not behind
+ * the words.
  */
 function tallHero(title: HTMLElement, vw: number, vh: number): { heroX: number; heroY: number } {
   /** `round` is the corner radius of a button's end. */
@@ -237,20 +248,25 @@ function tallHero(title: HTMLElement, vw: number, vh: number): { heroX: number; 
   }
   const [x0, x1] = TALL_HERO_X_RANGE;
   const [y0, y1] = TALL_HERO_Y_RANGE;
-  let best: { x: number; y: number } = { x: Infinity, y: y1 };
+  let best: { x: number; y: number; over: number } = { x: Infinity, y: y1, over: Infinity };
   for (let ay = y0; ay <= y1 + 1e-6; ay += 0.0025) {
-    let x = 0;
+    let text = 0;
+    let button = 0;
     for (const b of lines) {
       if (b.top > vh) continue;
       for (let y = b.top; y <= b.bottom; y += 4) {
         const corner = b.round ? b.round - Math.sqrt(Math.max(0, b.round ** 2 - (y - b.top - b.round) ** 2)) : 0;
         const need = (b.right - corner + TALL_AIR_PX) / vw + (micReach(y / vh - ay) * vh) / vw;
-        x = Math.max(x, b.round ? Math.min(x1, need) : need);
+        if (b.round) button = Math.max(button, need);
+        else text = Math.max(text, need);
       }
     }
-    if (x < best.x - 1e-3) best = { x, y: ay };
+    // How far past the limit the copy would push it: a line of text weighs more than a button's end.
+    const over = 3 * Math.max(0, text - x1) + Math.max(0, button - x1);
+    const x = Math.max(Math.min(text, x1 + TALL_TEXT_SLACK), Math.min(button, x1));
+    if (over < best.over - 1e-3 || (over < best.over + 1e-3 && x < best.x - 1e-3)) best = { x, y: ay, over };
   }
-  return { heroX: Math.round(Math.min(x1, Math.max(x0, best.x)) * 200) / 200, heroY: Math.round(best.y * 200) / 200 };
+  return { heroX: Math.round(Math.max(x0, best.x) * 200) / 200, heroY: Math.round(best.y * 200) / 200 };
 }
 
 export function measureHero(): HeroPlace {
@@ -266,7 +282,12 @@ export function measureHero(): HeroPlace {
       const tx = new DOMMatrixReadOnly(getComputedStyle(w).transform === 'none' ? undefined : getComputedStyle(w).transform).m41;
       right = Math.max(right, w.getBoundingClientRect().right - tx);
     }
-    return right < 0 ? { wideCopy: false } : { heroX: Math.round((right / vw + 0.145) * 200) / 200, wideCopy: false };
+    if (right < 0) return { wideCopy: false };
+    const heroX = Math.round((right / vw + 0.145) * 200) / 200;
+    // A phone on its side: the bar at the top is a fifth of the frame, so the microphone stands lower, under it.
+    const bar = vh < SHORT_FRAME ? (document.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 0) : 0;
+    const heroY = Math.min(HERO_Y_LOWEST, Math.round((bar / vh + SHORT_HERO_REACH) * 200) / 200);
+    return heroY > HERO_Y ? { heroX, heroY, wideCopy: false } : { heroX, wideCopy: false };
   }
   if (!wideCopyFraming(vw, vh)) return title ? { ...tallHero(title, vw, vh), wideCopy: false } : { wideCopy: false };
   // Without the hero's copy there is nothing to keep clear of: the move's own place at the right.

@@ -29,6 +29,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* Short phones: see --hero-still-drop in globals.css. */
+.hero img {
+  translate: 0 var(--hero-still-drop, 0px);
+}
 
 /* A window narrower than the desktop layout but not taller than wide gets the portrait stage
    frames (SceneStills.tsx), cropped to a band of their height: the band is taken near the top,

@@ -281,14 +281,15 @@ html:not(.motion) .reading-progress {
   transform-origin: 0% 100%;
 }
 /* Phones: one word per line, sized server-side to fill the column (--hero-em is
-   the widest word in em, see Hero.tsx). Bold, and capped at 18svh so name,
-   theme, date, venue and both actions still fit a 360x740 first screen. */
+   the widest word in em, see Hero.tsx; 0.04 is its mask's side padding). Bold,
+   and capped at 18svh so name, theme, date, venue and both actions still fit a
+   360x740 first screen. */
 @media (max-width: 639.98px) {
   .hero-title {
     font-size: min(
       calc(
         (100vw - 2 * max(1.25rem, 4vw) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) /
-          var(--hero-em, 4) * 0.985
+          (var(--hero-em, 4) + 0.04) * 0.985
       ),
       18svh
     );
@@ -412,12 +413,10 @@ html:not(.motion) .reading-progress {
 }
 /* Under a fully opaque bar with square corners Chromium can skip drawing a strip
    of the fixed canvas, and the strip it leaves out is at the foot of the screen,
-   as tall as the header: a hard black edge across the microphone's stand, now
-   that phones have no floor there. A corner radius too small to see avoids it. */
-@media (max-width: 1023.98px) {
-  .site-header {
-    border-radius: 0 0 0.5px 0.5px;
-  }
+   as tall as the header: a hard black edge across the microphone's stand. A
+   corner radius too small to see avoids it. */
+.site-header {
+  border-radius: 0 0 0.5px 0.5px;
 }
 .scroll-cue-line {
   position: relative;
@@ -1652,9 +1651,17 @@ html.reduce-motion {
 }
 /* The hero plate lines up with the viewport like the canvas (from under the header). */
 #main:has(> [data-scene-stills]) > [data-section='hero']::before {
-  top: calc(-1 * var(--header-h));
+  top: calc(-1 * var(--header-h) + var(--hero-still-drop, 0px));
   height: 100svh;
   mask-image: none;
+}
+/* Phones: the still is framed for a 390x844 screen. On a shorter one the headline ends lower in
+   the frame, so the still comes down with it (also in SceneStills.module.css) and the grille stays
+   under the letters. The header covers the strip this leaves at the top. */
+@media (max-width: 639.98px) and (max-aspect-ratio: 9/10) {
+  :root {
+    --hero-still-drop: clamp(0px, 187px - 22svh, 5rem);
+  }
 }
 /* Save-Data (set by SceneGate): the hero still only. */
 html.save-data #main:has(> [data-scene-stills]) > [data-section]:not([data-section='hero'])::before {

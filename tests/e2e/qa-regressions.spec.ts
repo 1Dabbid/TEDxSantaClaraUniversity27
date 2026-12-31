@@ -32,6 +32,22 @@ test.describe('first screen on a small phone', () => {
   });
 });
 
+test.describe('the headline in a narrow, tall window', () => {
+  for (const size of [
+    { width: 320, height: 800 },
+    { width: 360, height: 900 },
+    { width: 430, height: 1100 },
+  ]) {
+    test(`${size.width}x${size.height}: every word of the theme stays on one line`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      const lines = await page.locator('#hero-title [data-hero-word]').evaluateAll((words) => words.map((w) => w.clientHeight / parseFloat(getComputedStyle(w).fontSize)));
+      for (const l of lines) expect(l).toBeLessThan(1.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+    });
+  }
+});
+
 test.describe('the homepage on a phone does not say things twice', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
