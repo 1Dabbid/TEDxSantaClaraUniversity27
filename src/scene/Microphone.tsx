@@ -14,7 +14,7 @@ import {
   type Group,
   type Texture,
 } from 'three';
-import { bevelledExtrude, machinedLathe, mergeParts, roundedBox, roundedProfile, threadProfile, type ProfilePoint } from './geometry';
+import { bevelledExtrude, castBlock, machinedLathe, mergeParts, roundedProfile, threadProfile, type ProfilePoint } from './geometry';
 import {
   MIC,
   MIC_POSITION,
@@ -193,19 +193,24 @@ function clipGeometry(high: boolean) {
   const parts: BufferGeometry[] = [
     machinedLathe(clipSection(ri0, ri1, t, y0, y1, high ? 4 : 1), seg, { phiStart: start, phiLength: len }),
   ];
-  // Rounded lips at both open ends.
+  // Rounded lips at both open ends, leaning out with the taper of the cradle.
+  const lean = Math.atan2(ri1 - ri0, y1 - y0);
   for (const a of [start, start + len]) {
     const rm = (ri0 + ri1) / 2 + t / 2;
-    const lip = new CylinderGeometry(t * 0.62, t * 0.62, y1 - y0 - 0.0008, high ? 16 : 8);
+    const r = t * 0.56;
+    const lip = machinedLathe(roundedProfile([[0, y0], [r, y0, r * 0.8], [r, y1, r * 0.8], [0, y1]], high ? 4 : 1), high ? 16 : 8);
+    lip.translate(0, -MIC.clipY, 0);
+    lip.rotateX(lean);
+    lip.rotateY(a);
     lip.translate(Math.sin(a) * rm, MIC.clipY, Math.cos(a) * rm);
     parts.push(lip);
   }
-  // Arm from the cradle to the knuckle, with a stiffening rib.
-  const arm = roundedBox(0.0135, 0.0112, 0.0088, 0.0022, high ? 4 : 2);
-  arm.translate(-0.0222, MIC.clipY, 0);
+  // Arm from the knuckle, flaring into the cradle, with a stiffening rib grown out of its underside.
+  const arm = castBlock(0.0165, 0.0112, 0.0092, 0.0034, high ? 5 : 2, 0.92, 1.24);
+  arm.translate(-0.0216, MIC.clipY, 0);
   parts.push(arm);
-  const rib = roundedBox(0.008, 0.004, 0.0035, 0.0012, 2);
-  rib.translate(-0.0175, MIC.clipY - 0.0072, 0);
+  const rib = castBlock(0.0125, 0.0068, 0.0046, 0.0022, high ? 4 : 2, 0.55, 1.25);
+  rib.translate(-0.0196, MIC.clipY - 0.0046, 0);
   parts.push(rib);
   // Hinge knuckle (centre leaf), axis along mic Z.
   const knuckle = machinedLathe(
@@ -245,8 +250,9 @@ function yokeGeometry(high: boolean): [BufferGeometry, BufferGeometry] {
     leaf.translate(0, 0, z);
     hw.push(leaf);
   }
-  const bridge = roundedBox(0.0128, 0.0062, 0.0156, 0.0014, 2);
-  bridge.translate(0, -0.0205, 0);
+  // The block both leaves grow out of: a little proud of them all round.
+  const bridge = castBlock(0.0154, 0.0074, 0.0172, 0.0018, high ? 4 : 2);
+  bridge.translate(0, -0.0199, 0);
   hw.push(bridge);
   // Knurled socket that screws onto the stand thread.
   const socket = machinedLathe(
@@ -431,7 +437,7 @@ export default function Microphone({ quality, engraving }: { quality: 'high' | '
       base: machinedLathe(standBaseProfile(), high ? 128 : 64),
       lower: new CylinderGeometry(0.0095, 0.0095, 0.92 - 0.05, high ? 40 : 20, 1, true),
       clutch: machinedLathe(clutchProfile(), high ? 160 : 64, { ridges: { count: 32, depth: 0.0006, from: 2, to: 3 } }),
-      upper: new CylinderGeometry(0.0074, 0.0074, STAND_TOP_Y - STAND_BASE.y - 0.97, high ? 32 : 16, 1, true),
+      upper: new CylinderGeometry(0.0074, 0.0074, STAND_TOP_Y - STAND_BASE.y - 0.97, high ? 64 : 48, 1, true),
       cap: machinedLathe(
         [
           [0.0074, 0, true],

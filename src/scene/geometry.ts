@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Shape } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** A profile point: [radius, y, sharp?]. A sharp point gets a hard crease (split normals). */
@@ -193,6 +194,27 @@ export function roundedBox(w: number, h: number, d: number, r: number, curveSegm
   });
   g.translate(0, 0, -(d - 2 * r) / 2);
   g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Cast block, centred at the origin: every edge and corner rounded with smooth normals, and its section
+ * (YZ) growing from `from` at the -X end to `to` at the +X end, so an arm can flare into what it meets.
+ */
+export function castBlock(w: number, h: number, d: number, r: number, steps: number, from = 1, to = 1): BufferGeometry {
+  const g = new RoundedBoxGeometry(w, h, d, steps, r);
+  const p = g.attributes.position;
+  const n = g.attributes.normal;
+  const slope = (to - from) / w;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const [ny, nz] = [n.getY(i), n.getZ(i)];
+    const s = (from + to) / 2 + slope * x;
+    p.setXYZ(i, x, y * s, z * s);
+    const nx = n.getX(i) - (slope / s) * (y * ny + z * nz);
+    const l = Math.hypot(nx, ny / s, nz / s) || 1;
+    n.setXYZ(i, nx / l, ny / s / l, nz / s / l);
+  }
   return g;
 }
 
