@@ -713,8 +713,8 @@ html:not(.motion) .reading-progress {
 }
 /* A tablet held upright, over the live scene only (its still is dark enough): the
    macro's lower lines come up behind the second column. The scrim runs on to the
-   stage's foot (which clips it), where .theme-runway::after takes it over: opening
-   again between the clauses and Speakers, it left a lit patch at the right edge. */
+   stage's foot (2.5rem: .theme-stage-inner's bottom padding), where
+   .theme-runway::after takes it over: opening again between the clauses and Speakers, it left a lit patch at the right edge. */
 @media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (max-aspect-ratio: 9/10) {
   html.motion .theme-fine {
     position: relative;
@@ -723,7 +723,7 @@ html:not(.motion) .reading-progress {
   html.motion .theme-fine::before {
     content: '';
     position: absolute;
-    inset: -3.5rem -100vw -100vh calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
+    inset: -3.5rem -100vw -2.5rem calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
     z-index: -1;
     pointer-events: none;
     background: rgb(0 0 0 / 0.66);

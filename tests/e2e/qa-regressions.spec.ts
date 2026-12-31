@@ -77,7 +77,9 @@ test.describe('the homepage on a phone does not say things twice', () => {
     expect(Math.abs(place.besideTop - place.siteTop)).toBeLessThan(2);
     expect(place.wide).toBe(390);
     // Said once: where Schedule shows the times, Venue does not repeat them.
-    if (await page.locator('[data-section="schedule"] time').count()) await expect(venue.getByText(/^Doors:/)).toBeHidden();
+    const doors = venue.getByText(/^Doors:/);
+    if (await page.locator('[data-section="schedule"] [data-timeline]').count()) await expect(doors).toBeHidden();
+    else await expect(doors).toBeVisible();
   });
 });
 

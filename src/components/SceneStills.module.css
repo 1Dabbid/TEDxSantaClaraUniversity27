@@ -116,6 +116,13 @@
     inset: calc(-1 * var(--header-h)) 0 auto;
     height: 100lvh;
   }
+  /* Upright phones have no floor under the hero and a theme that opens from nothing (globals.css):
+     the lone still fades out at its foot instead of stopping in a straight cut. */
+  @media (max-width: 767.98px) and (max-aspect-ratio: 9/10) {
+    .stack {
+      mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    }
+  }
   /* Motion off (no JavaScript, Save-Data, static tier): the plates in globals.css. */
   :global(html:not(.motion)) .stack {
     display: none;

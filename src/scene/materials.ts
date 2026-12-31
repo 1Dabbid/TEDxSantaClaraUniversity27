@@ -1325,12 +1325,14 @@ export function createDustMaterial() {
         vec2 c = gl_PointCoord - 0.5;
         // A soft gaussian speck with a low, capped peak (nothing for bloom to turn into a point).
         float d = exp(-dot(c, c) * 18.0);
-        gl_FragColor = vec4(min(vec3(1.0, 0.96, 0.9) * d * vA * 2.6 * uIntensity, vec3(0.42)), 1.0);
+        gl_FragColor = vec4(min(vec3(1.0, 0.96, 0.9) * d * vA * 2.6 * uIntensity, vec3(0.42)), 0.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     transparent: true,
     depthWrite: false,
+    // Adds light only: the target's alpha is the microphone's small-print flag (Post.tsx).
+    premultipliedAlpha: true,
     blending: AdditiveBlending,
     toneMapped: true,
     fog: false,
@@ -1412,13 +1414,15 @@ export function createMotesMaterial() {
         float r = length(gl_PointCoord - 0.5) * 2.0;
         float disc = 1.0 - smoothstep(mix(0.2, 0.82, vBokeh), 1.0, r);
         disc *= mix(1.0, 0.75 + 0.35 * smoothstep(0.55, 0.95, r), vBokeh);
-        gl_FragColor = vec4(vec3(1.0, 0.95, 0.88) * disc * vA * uIntensity, 1.0);
+        gl_FragColor = vec4(vec3(1.0, 0.95, 0.88) * disc * vA * uIntensity, 0.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     transparent: true,
     depthWrite: false,
     depthTest: false,
+    // Adds light only: the target's alpha is the microphone's small-print flag (Post.tsx).
+    premultipliedAlpha: true,
     blending: AdditiveBlending,
     toneMapped: true,
     fog: false,
