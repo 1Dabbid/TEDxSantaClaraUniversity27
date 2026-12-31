@@ -107,10 +107,8 @@ const COMPOSITE_FRAG = /* glsl */ `
   varying vec2 vUv;
   ${HASH}
   // NaN / Inf guard: a single bad pixel would otherwise smear through every mip as a box.
-  vec3 tap(vec2 uv, float lod) {
-    vec3 c = textureLod(tScene, uv, lod).rgb;
-    return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : min(c, vec3(64.0));
-  }
+  vec3 clean(vec3 c) { return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : min(c, vec3(64.0)); }
+  vec3 tap(vec2 uv, float lod) { return clean(textureLod(tScene, uv, lod).rgb); }
   // Highlights squeezed into 0..1 (and back). Edges are found and smoothed in this space: averaged
   // as light, a bright rim beside black stays a staircase however many samples it has.
   vec3 squeeze(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
@@ -145,8 +143,11 @@ const COMPOSITE_FRAG = /* glsl */ `
     float rf = length(fc);
     float blur = uDof * smoothstep(0.1, 0.72, rf);
     float soft = smoothstep(0.0, 0.3, blur);
-    vec3 mid = tap(uv, 0.0);
-    vec3 col = soft < 0.9 ? smoothEdge(uv, mid) : mid;
+    vec4 here = textureLod(tScene, uv, 0.0);
+    vec3 mid = clean(here.rgb);
+    // The barrel's small print marks itself in alpha: smoothing would only close its letters up.
+    float open = clamp(here.a, 0.0, 1.0);
+    vec3 col = soft < 0.99 && open > 0.02 ? mix(mid, smoothEdge(uv, mid), open) : mid;
     float fringe = uCA * smoothstep(0.45, 1.0, r);
     if (fringe > 1e-5 && soft < 0.9) {
       vec2 ca = (uv - 0.5) * fringe;

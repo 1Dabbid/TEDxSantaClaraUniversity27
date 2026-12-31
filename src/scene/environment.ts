@@ -26,17 +26,19 @@ const TO_CAMERA = new Vector3(Math.sin(VIEW_AZ), 0.05, Math.cos(VIEW_AZ)).normal
 const ROOM_TURN = VIEW_AZ - 0.44;
 
 const BOXES: Box[] = [
-  // The key softbox: a broad sheen down the lit side of the barrel, crisp towards the outside, fading long towards the middle.
-  { barrel: 0.98, size: [6.4, 15], intensity: 9.5, soft: [1, 0.55, 0.5] },
+  // The key softbox: one clear peak down the lit side of the barrel, inside a wide dim skirt that falls away long on both sides.
+  { barrel: 1.02, size: [3, 15], intensity: 8, soft: [1, 1, 0.5] },
+  { barrel: 0.85, size: [8.5, 15], intensity: 2.6, soft: [1, 1, 0.5] },
   // Along the outside of it, a thin bright strip: the one crisp line down the coat, clear of the letters' first words.
   { barrel: 1.36, size: [0.5, 15], intensity: 2.5, soft: [0.7, 0.7, 0.4] },
-  // A narrow cool box draws the shadow side of the barrel.
-  { barrel: -2.45, size: [2.4, 15], intensity: 3, color: '#e6edfb', soft: [0.8, 0.8, 0.5] },
+  // Two cool boxes draw the shadow side of the barrel: a soft dim sheen across it, and its outline.
+  { barrel: -1.55, size: [3.2, 15], intensity: 1.5, color: '#d7e2fb', soft: [1, 1, 0.5] },
+  { barrel: -2.45, size: [2.2, 15], intensity: 2.2, color: '#e6edfb', soft: [0.8, 0.8, 0.5] },
   // A very dim wall behind the camera: black metal hardly shows it, bare etched metal does, so the
   // fine print stays legible between the two boxes.
   { barrel: -0.35, size: [15, 15], intensity: 0.2, soft: [1, 1, 1] },
-  // Long overhead softbox
-  { pos: [0, 9, 0], size: [6, 14], intensity: 2.2, soft: [1, 1, 0.8] },
+  // Long overhead softbox: narrow and dim, because the flat top of the stand's base mirrors it whole
+  { pos: [0, 9, 0], size: [3.5, 14], intensity: 1.2, soft: [0.7, 0.7, 0.6] },
   // Tall rim boxes behind left and right
   { pos: [-6, 1.5, -6], size: [1.4, 10], intensity: 9, soft: [0.9, 0.9, 0.6] },
   { pos: [6.5, 2, -4.5], size: [1.2, 10], intensity: 8, soft: [0.9, 0.9, 0.6] },

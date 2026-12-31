@@ -24,6 +24,7 @@ import {
   SPOT_HEIGHT,
   STAGE_EDGE_Z,
   STAND_BASE,
+  VIEW_AZ,
   rowHeight,
 } from './layout';
 import { EMPTY_MASK } from './textures';
@@ -108,11 +109,13 @@ uniform vec3 uKeyPos; uniform vec3 uKeyColor; uniform vec3 uRimDir; uniform vec3
 uniform float uSpot; uniform float uCone; uniform float uTime;
 uniform float uSeatLit; uniform float uHouseFill; uniform float uSeatGain;
 vec3 toWorld(vec3 nView) { return normalize((vec4(nView, 0.0) * viewMatrix).xyz); }
-// Thin, hard rim: grazing normals that face the rim light.
+// Thin, hard rim: grazing normals that face the rim light. On a bevel narrower than a pixel it dims, or it draws a dotted line.
 float rimTerm(vec3 nView, float width) {
   vec3 L = normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz);
-  float f = 1.0 - clamp(dot(nView, normalize(vViewPosition)), 0.0, 1.0);
-  return smoothstep(1.0 - width, 1.0 - width * 0.25, f) * clamp(dot(nView, L) * 1.6, 0.0, 1.0);
+  float bend = length(fwidth(nView));
+  float f = 1.0 - clamp(dot(nView, normalize(vViewPosition)), min(0.5 * bend, 0.3), 1.0);
+  float thin = 1.0 - 0.75 * smoothstep(0.35, 1.0, bend);
+  return smoothstep(1.0 - width, 1.0 - width * 0.25, f) * clamp(dot(nView, L) * 1.6, 0.0, 1.0) * thin;
 }
 // Very sharp highlight of the key light for a (perturbed) world normal.
 float keyGlint(vec3 nW, float sharp) {
@@ -272,6 +275,8 @@ type Patch = {
   noEnv?: boolean;
   /** Height (m) over which this surface's floor reflection fades out (1/e); defaults to REFL_FADE. */
   reflFade?: number;
+  /** Last word on the lit colour (gl_FragColor), before the roll-off. */
+  outBody?: string;
   /** Roll the brightest highlights off (GLSL_ROLL): metal that meets a black background needs it for smooth edges. */
   roll?: boolean;
   /** Least roughness the lamps are seen with: they are softboxes, not points, so on polished metal their glint is a wide sheen. The studio reflections stay as sharp as the material. */
@@ -296,7 +301,7 @@ function patch(material: MeshStandardMaterial, key: string, p: Patch) {
         '#include <lights_fragment_begin>',
         p.lampSize ? `float ownRough = material.roughness; material.roughness = max(ownRough, ${p.lampSize.toFixed(2)});\n#include <lights_fragment_begin>\nmaterial.roughness = ownRough;\nreflectedLight.directSpecular *= lampMul;` : '#include <lights_fragment_begin>',
       )
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>${p.roll ? '\ngl_FragColor.rgb = rollOff(gl_FragColor.rgb);' : ''}`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${p.outBody ?? ''}${p.roll ? '\ngl_FragColor.rgb = rollOff(gl_FragColor.rgb);' : ''}`)
       .replace('#include <alphatest_fragment>', `{\n${p.alphaBody ?? ''}\n}\n#include <alphatest_fragment>`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nfloat ccMul = 1.0;\nfloat sheenMul = 1.0;\nfloat lampMul = 1.0;\n{\n${p.fragmentBody}\n}`)
       .replace('material.clearcoat = clearcoat;', 'material.clearcoat = clearcoat * ccMul;')
@@ -375,7 +380,9 @@ export function createBodyMaterial(cheap: boolean) {
     fragmentHead: `
       varying vec3 vTanV; varying vec3 vBitV;
       uniform sampler2D uMask; uniform vec2 uMaskTexel; uniform vec2 uBand; uniform vec3 uKnurl;
-      uniform float uKnurlN; uniform float uDepth; uniform vec3 uEtch; uniform float uMaskOn; uniform float uTurn;`,
+      uniform float uKnurlN; uniform float uDepth; uniform vec3 uEtch; uniform float uMaskOn; uniform float uTurn;
+      // How much of the pixel is etched metal, and the brightest that metal may get.
+      float ink; float inkCap;`,
     fragmentBody: `
       float r = length(vObj.xz);
       float phi = atan(vObj.x, vObj.z) - uTurn;
@@ -384,14 +391,15 @@ export function createBodyMaterial(cheap: boolean) {
       vec2 sp = vec2(phi * r, vObj.y);
       // The black coat takes little of the lamps' sheen; bare etched metal takes all of it.
       lampMul = 0.5;
+      ink = 0.0; inkCap = 2.0;
       // Turned finish: fine circumferential tool marks.
       float fy = fwidth(vObj.y);
       float k1 = 1.0 - smoothstep(0.3, 1.0, fy * 16000.0);
       float k2 = 1.0 - smoothstep(0.1, 0.35, fy * 2600.0);
       float l1 = mix(0.5, hash11(floor(vObj.y * 16000.0)), k1);
       float l2 = mix(0.5, hash11(floor(vObj.y * 2600.0) + 17.0), k2);
-      roughnessFactor = clamp(roughnessFactor * (0.8 + 0.3 * l1 + 0.12 * l2), 0.05, 1.0);
-      diffuseColor.rgb *= 0.94 + 0.12 * l2;
+      roughnessFactor = clamp(roughnessFactor * (0.83 + 0.3 * l1 + 0.06 * l2), 0.05, 1.0);
+      diffuseColor.rgb *= 0.97 + 0.06 * l2;
       normal = normalize(normal + B * (l1 - 0.5) * 0.05 * k1);
 
       // Micro scratches: only where they resolve (macro), they catch the key.
@@ -437,16 +445,20 @@ export function createBodyMaterial(cheap: boolean) {
         float myn = textureGrad(uMask, uv - vec2(0.0, e.y), dx, dy).r;
         vec2 grad = vec2((mxp - mxn) / (2.0 * e.x * 6.2831853 * r), (myp - myn) / (2.0 * e.y * (uBand.y - uBand.x)));
         float resolved = 1.0 - smoothstep(0.8, 2.5, tpp);
-        // Razor glyph edges where the texture is magnified; mip average otherwise.
-        float fwm = fwidth(mr);
+        // Razor glyph edges where the texture is magnified; mip average otherwise, a little thinned: a
+        // stroke that half covers its pixels must look half lit, or small letters swell and fill in.
+        vec2 gu = vec2(mxp - mxn, myp - myn) / (2.0 * e);
+        float fwm = abs(dot(gu, dx)) + abs(dot(gu, dy));
         float mSharp = smoothstep(0.5 - fwm * 0.7 - 0.02, 0.5 + fwm * 0.7 + 0.02, mr);
-        float m = mix(mr, mSharp, resolved);
-        float wall = 4.0 * mr * (1.0 - mr) * resolved * uMaskOn;
+        float m = mix(pow(mr, 1.35), mSharp, resolved);
+        // The bevel shows only where it is wider than a pixel or so: thinner, it breaks into teeth.
+        float wide = 1.0 - smoothstep(0.25, 0.5, fwm);
+        float wall = 4.0 * mr * (1.0 - mr) * resolved * uMaskOn * wide;
         // Round the side of the barrel letters shrink to slivers: they fade there rather than sparkle.
-        float seen = uMaskOn * mix(smoothstep(0.2, 0.5, dot(normal, normalize(vViewPosition))), 1.0, resolved);
+        float seen = uMaskOn * mix(smoothstep(0.1, 0.32, dot(normal, normalize(vViewPosition))), 1.0, resolved);
         m *= seen;
         grad *= seen;
-        normal = normalize(normal + uDepth * (grad.x * T + grad.y * B) * mix(0.35, 1.0, resolved));
+        normal = normalize(normal + uDepth * (grad.x * T + grad.y * B) * mix(0.35, mix(0.2, 1.0, wide), resolved));
         // Etched floor: frosted bare aluminium. Walls: bright polished bevel.
         float kf = 1.0 - smoothstep(0.3, 1.0, fy * 60000.0);
         float frost = 0.8 + 0.4 * mix(0.5, hash12(floor(sp * 60000.0)), kf);
@@ -457,7 +469,9 @@ export function createBodyMaterial(cheap: boolean) {
         roughnessFactor = mix(roughnessFactor, 0.36, m);
         roughnessFactor = mix(roughnessFactor, 0.1, wall);
         ccMul = 1.0 - max(m, wall) * 0.9;
-        lampMul = mix(lampMul, 1.0, max(m, wall));
+        lampMul = mix(lampMul, mix(0.6, 1.0, resolved), max(m, wall));
+        ink = m;
+        inkCap = mix(0.8, 2.0, resolved);
         // Glitter of the frosted floor and wall facets as the key sweeps.
         float gl = glitter(sp, normal, T, B, 0.035, 0.42, 420.0) * ks;
         totalEmissiveRadiance += uKeyColor * gl * (m * 0.9 + wall) * 0.08;
@@ -492,6 +506,11 @@ export function createBodyMaterial(cheap: boolean) {
       }
       totalEmissiveRadiance += uRimColor * rimTerm(normal, 0.45) * 0.3 * occ;
       totalEmissiveRadiance += SPOT_WARM * spotRim(normal, 0.3) * 1.6;`,
+    // Small letters stay under white, so the paper-thin gaps inside them stay open.
+    outBody: `
+      float inkL = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) / max(ink, 0.05);
+      gl_FragColor.rgb *= mix(1.0, min(1.0, inkCap / max(inkL, 1e-3)), sqrt(ink));
+      ${cheap ? '' : '// Tells the composite (Post.tsx) to leave the small print alone: it is filtered here already.\n      gl_FragColor.a = clamp((inkCap - 0.8) / 1.2, 0.0, 1.0);'}`,
   });
   return { material: m, uniforms };
 }
@@ -544,8 +563,8 @@ export function createGrilleMaterial(cheap: boolean) {
       // Pixel size (m) at the ball.
       float px = max(length(dFdx(vViewPosition.xy / vViewPosition.z)), length(dFdy(vViewPosition.xy / vViewPosition.z))) * vViewPosition.z;
       vec3 pc = q - rd * dot(q, rd);
-      float b2 = dot(pc, pc);
-      vec3 d = normalize(pc - rd * sqrt(max(W_R * W_R - b2, 0.0)));
+      float b2 = max(dot(pc, pc), 1e-10);
+      vec3 d = normalize(pc - rd * sqrt(max(W_R * W_R - b2, 1e-10)));
       float cs = max(-dot(rd, d), 0.0);
       float csw = max(cs, 0.16);
       // Weave coordinates: each half ball is one sheet, laid out from its own pole (no pinching at the neck).
@@ -562,8 +581,12 @@ export function createGrilleMaterial(cheap: boolean) {
       float gx2 = dot(Gx, Gx); float gy2 = dot(Gy, Gy);
       vec2 S = sqrt(vec2(gx2, gy2) + vt * vt);
       float f = px / W_P;
-      // How well the wires resolve: 1 = clear wires, 0 = finer than a pixel.
-      float aa = 1.0 - smoothstep(0.7, 1.9, f / (2.0 * W_W));
+      // How well the weave resolves, 1 = clear, 0 = finer than a pixel: ca for the pattern of wires and
+      // holes (their spacing, foreshortened towards the edge of the ball), aa for the round shading on
+      // each wire (its thickness too, so it goes first).
+      float fs = f * max(S.x, S.y);
+      float ca = 1.0 - smoothstep(0.32, 0.62, fs);
+      float aa = (1.0 - smoothstep(0.36, 1.0, f / (2.0 * W_W))) * (1.0 - smoothstep(0.3, 0.8, fs));
 
       // Wires running along g.x (A) and along g.y (B), met at their own height.
       float hA = crimp(g.x, floor(g.y));
@@ -576,16 +599,16 @@ export function createGrilleMaterial(cheap: boolean) {
       hB = -crimp(pB.y, kB); pB = g + vt * hB;
       float eA = clamp((pA.y - kA - 0.5) / (S.y * W_W), -0.98, 0.98);
       float eB = clamp((pB.x - kB - 0.5) / (S.x * W_W), -0.98, 0.98);
-      float cA = cover(pA.y, S.y * W_W, S.y * f);
-      float cB = cover(pB.x, S.x * W_W, S.x * f);
+      float cA = mix(min(2.0 * S.y * W_W, 1.0), cover(pA.y, S.y * W_W, S.y * f * 1.3), ca);
+      float cB = mix(min(2.0 * S.x * W_W, 1.0), cover(pB.x, S.x * W_W, S.x * f * 1.3), ca);
       // Round wires: the normal where the line of sight meets each one.
       vec3 V = -rd;
       vec3 aA = normalize(cross(Gy, d)); aA *= sign(dot(aA, Gx));
       vec3 aB = normalize(cross(Gx, d)); aB *= sign(dot(aB, Gy));
       aA = normalize(aA - d * W_A * 3.14159 * sin(3.14159265 * (pA.x - 0.5 + kA)) * sqrt(gx2));
       aB = normalize(aB + d * W_A * 3.14159 * sin(3.14159265 * (pB.y - 0.5 + kB)) * sqrt(gy2));
-      vec3 vA = normalize(V - aA * dot(V, aA)); vec3 sA = cross(aA, vA); sA *= sign(dot(sA, Gy));
-      vec3 vB = normalize(V - aB * dot(V, aB)); vec3 sB = cross(aB, vB); sB *= sign(dot(sB, Gx));
+      vec3 vA = normalize(V - aA * dot(V, aA) + d * 1e-4); vec3 sA = cross(aA, vA); sA *= sign(dot(sA, Gy));
+      vec3 vB = normalize(V - aB * dot(V, aB) + d * 1e-4); vec3 sB = cross(aB, vB); sB *= sign(dot(sB, Gx));
       vec3 nA = sA * eA + vA * sqrt(1.0 - eA * eA);
       vec3 nB = sB * eB + vB * sqrt(1.0 - eB * eB);
       float zA = hA + W_W * dot(nA, d); float zB = hB + W_W * dot(nB, d);
@@ -597,7 +620,7 @@ export function createGrilleMaterial(cheap: boolean) {
       // Wires darken where they dive under a crossing and down their sides towards the foam.
       float dA = smoothstep(-W_A * 1.1, W_A * 0.7, hA) * smoothstep(-0.1, 0.85, dot(nA, d));
       float dB = smoothstep(-W_A * 1.1, W_A * 0.7, hB) * smoothstep(-0.1, 0.85, dot(nB, d));
-      float ao = mix(0.4, 0.12 + 0.88 * (tA * dA + tB * dB) / max(tA + tB, 1e-3), aa);
+      float ao = mix(0.16 + 0.18 * cs, 0.12 + 0.88 * (tA * dA + tB * dB) / max(tA + tB, 1e-3), aa);
       // The ball sits in its collar and under its band: both ends fall into shade.
       float seat = smoothstep(0.0, 0.0035, vObj.y - 0.1125) * smoothstep(0.0, 0.0016, abs(q.y) - 0.0022);
       ao *= mix(0.25, 1.0, seat);
@@ -607,17 +630,19 @@ export function createGrilleMaterial(cheap: boolean) {
       float lc = max(dot(Lk, d), 0.0);
       vec3 lT = (Lk - d * lc) / max(lc, 0.3);
       vec2 gf = g - vt * W_Z + vec2(dot(Gx, lT), dot(Gy, lT)) * W_Z;
-      float fs = 0.35 + f;
-      float shade = (1.0 - cover(gf.y, W_W * 1.1, fs) * 0.9) * (1.0 - cover(gf.x, W_W * 1.1, fs) * 0.9);
+      float fw = 0.35 + f;
+      float shade = (1.0 - cover(gf.y, W_W * 1.1, fw) * 0.9) * (1.0 - cover(gf.x, W_W * 1.1, fw) * 0.9);
       vec3 foam = uFoam * shade * seat * (0.7 + 0.6 * vnoise((g - vt * W_Z) * 5.0) * aa);`}
 
-      vec3 nO = normalize(mix(d, normalize(nA * tA + nB * tB + d * 1e-3), aa * step(1e-3, tA + tB)));
+      // Unresolved, the wires seen at the edge of the ball still show the eye their fronts: without this
+      // lean the outline shines like glass.
+      vec3 nO = normalize(mix(normalize(d + V * 0.9 * (1.0 - cs)), normalize(nA * tA + nB * tB + d * 1e-3), aa * step(1e-3, tA + tB)));
       vec3 N = normalize(normalMatrix * d);
       vec3 nW = normalize(normalMatrix * nO);
       diffuseColor.rgb = mix(foam, diffuseColor.rgb * ao, mask);
       metalnessFactor = mask;
       // The spread of a round wire's normals inside one pixel becomes roughness: no fireflies.
-      float spread = f / W_W;
+      float spread = f * min(max(S.x, S.y), 3.0) / W_W;
       float r2 = roughnessFactor * roughnessFactor;
       float rough = sqrt(min(sqrt(r2 * r2 + min(0.3, 0.05 * spread * spread)), 1.0));
       roughnessFactor = mix(0.95, mix(0.62, rough, aa), mask);
@@ -631,10 +656,12 @@ export function createGrilleMaterial(cheap: boolean) {
       float crest = max(crimp(gc.x, floor(gc.y)) + up2.y, -crimp(gc.y, floor(gc.x)) + up2.x);
       float edge = W_R + W_P * mix(W_A * 0.4, mix(W_A * 0.5, crest, 0.75), aa);
       diffuseColor.a = clamp((edge - sqrt(b2)) / px + 0.5, 0.0, 1.0);
+      // Outside the outline the shell is empty: it must not hide the dust behind it.
+      if (diffuseColor.a < 0.004) discard;
 
       // The key's soft hotspot across the ball as a whole, so it reads as round.
-      totalEmissiveRadiance += uKeyColor * keyLobe(toWorld(N), 0.5) * mask * ao * mix(0.05, 0.035, aa);
-      totalEmissiveRadiance += uRimColor * rimTerm(N, 0.3) * mask * (0.25 + 0.75 * ao) * mix(0.8, 0.4 + 0.6 * clamp(dot(nW, N), 0.0, 1.0), aa) * 0.8;
+      totalEmissiveRadiance += uKeyColor * keyLobe(toWorld(N), 0.5) * mask * ao * mix(0.09, 0.035, aa);
+      totalEmissiveRadiance += uRimColor * rimTerm(N, 0.3) * mask * (0.25 + 0.75 * ao) * mix(0.55, 0.4 + 0.6 * clamp(dot(nW, N), 0.0, 1.0), aa) * 0.55;
       totalEmissiveRadiance += SPOT_WARM * spotRim(N, 0.35) * mix(0.4, 1.0, mask) * 2.0;`,
   });
   return { material: m, uniforms };
@@ -666,7 +693,24 @@ export function createPolishedMaterial() {
     reflFade: STAND_REFL_FADE,
     roll: true,
     uniforms: {},
+    fragmentHead: `
+      // A tall strip light at azimuth az (from the camera axis of the hero), w wide each way, mirrored in
+      // the upright tube: worked out here, not in the shared studio, where it would cross the engraving.
+      float strip(vec2 h, float az, float w) {
+        float a = az + ${VIEW_AZ.toFixed(4)};
+        vec2 s = vec2(sin(a), cos(a));
+        float x = atan(h.x * s.y - h.y * s.x, dot(h, s));
+        float fw = w + fwidth(x);
+        x /= fw; x *= x;
+        return w / fw / (1.0 + x * x);
+      }`,
     fragmentBody: `
+      // Between its two strips chrome shows the dark of the room.
+      diffuseColor.rgb *= 0.22;
+      vec2 mir = normalize(reflect(vWorld - cameraPosition, toWorld(normal)).xz + 1e-6);
+      #ifdef USE_ENVMAP
+      totalEmissiveRadiance += envMapIntensity * (strip(mir, 1.15, 0.15) * vec3(3.6) + strip(mir, -0.85, 0.07) * vec3(0.7, 0.8, 1.0));
+      #endif
       totalEmissiveRadiance += uRimColor * rimTerm(normal, 0.3) * 0.6;
       totalEmissiveRadiance += SPOT_WARM * spotRim(normal, 0.7) * 10.0;`,
   });
@@ -700,7 +744,10 @@ export function createHardwareMaterial() {
       float n = vnoise(vWorld.xy * 900.0 + vWorld.z * 700.0);
       roughnessFactor = clamp(roughnessFactor + (n - 0.5) * 0.12, 0.05, 1.0);
       vec3 nW = toWorld(normal);
-      float nearClip = exp(-distance(vWorld, uClip) / 0.06);
+      float toClip = distance(vWorld, uClip);
+      float nearClip = exp(-toClip / 0.06);
+      // The clip and plug are a lighter black than the stand.
+      diffuseColor.rgb *= mix(0.34, 1.0, 1.0 - smoothstep(0.08, 0.2, toClip));
       vec3 Lk = normalize(uKeyPos - vWorld);
       float wrap = clamp(dot(nW, Lk) * 0.6 + 0.4, 0.0, 1.0);
       float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
@@ -712,6 +759,9 @@ export function createHardwareMaterial() {
       // knob reads as a turned part instead of a dark blob against the black.
       totalEmissiveRadiance += uKeyColor * nearClip * smoothstep(0.55, 0.95, 1.0 - ndv) * 0.0045;
       totalEmissiveRadiance += SPOT_WARM * spotRim(normal, 0.45) * 4.0;`,
+    // The base lies flat and mirrors every softbox above it: held down, or it turns into a pale disc.
+    outBody: `
+      if (vWorld.y < 0.075) gl_FragColor.rgb = mix(totalEmissiveRadiance, gl_FragColor.rgb, 0.3);`,
   });
   return m;
 }
