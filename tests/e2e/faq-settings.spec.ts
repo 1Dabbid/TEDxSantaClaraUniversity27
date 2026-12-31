@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { FAQ_ONLY_PLACEHOLDERS, FAQ_PLACEHOLDERS, fillPlaceholders } from '../../src/lib/content-checks';
@@ -16,12 +17,21 @@ import {
 import { ticketCta, ticketLinkPending, ticketsBuyable } from '../../src/lib/tickets';
 import { contentValue, topicRoutes } from './helpers';
 
+// The parser the content editor itself uses (it comes with Keystatic).
+const parseYaml = createRequire(join(process.cwd(), 'package.json'))('js-yaml').load as (text: string) => unknown;
+
 /**
  * FAQ answers follow the settings (src/lib/faq-text.ts): the ticket and
  * application status, the on-sale month, the price note, the times and the
  * contact address are placeholders, never typed by hand, so an answer cannot
  * contradict the rest of the site or the FAQPage structured data.
  */
+
+/** The answers in content/faq.yaml, read as YAML: the admin chooses its own quoting and line folding. */
+function savedAnswers() {
+  const { items } = parseYaml(readFileSync(join(process.cwd(), 'content/faq.yaml'), 'utf8')) as { items: { answer: string }[] };
+  return items.map((i) => i.answer.trim());
+}
 
 const today = {
   ticketState: 'coming-soon' as const,
@@ -127,8 +137,7 @@ test.describe('FAQ placeholders that follow the settings', () => {
   });
 
   test('the speaker-application answer is true while applications are not open, open and closed', () => {
-    const yaml = readFileSync(join(process.cwd(), 'content/faq.yaml'), 'utf8');
-    const raw = [...yaml.matchAll(/answer: \|-\n((?: {6}.*\n?)+)/g)].map((m) => m[1].replace(/^ {6}/gm, '').trim()).find((a) => a.includes('{applicationsStatus}'));
+    const raw = savedAnswers().find((a) => a.includes('{applicationsStatus}'));
     test.skip(!raw, 'no answer uses {applicationsStatus}');
     // Nothing about hearing first or getting an early look is typed by hand: that is only true before applications open.
     expect(raw).not.toMatch(/hear first|early look|not open/i);
@@ -143,8 +152,7 @@ test.describe('FAQ placeholders that follow the settings', () => {
   });
 
   test('the answers in content/faq.yaml never contradict a changed setting', () => {
-    const yaml = readFileSync(join(process.cwd(), 'content/faq.yaml'), 'utf8');
-    const answers = [...yaml.matchAll(/answer: \|-\n((?: {6}.*\n?)+)/g)].map((m) => m[1].replace(/^ {6}/gm, '').trim());
+    const answers = savedAnswers();
     expect(answers.length).toBeGreaterThan(0);
     const scenario = {
       ...today,
@@ -221,8 +229,7 @@ test.describe('FAQ placeholders that follow the settings', () => {
     // A filled-in field is not in the list: the sentence is untouched.
     expect(dropBlankPlaceholders('contact the team at {contactEmail} and we will', ['interestUrl'])).toBe('contact the team at {contactEmail} and we will');
     // Every answer in content/faq.yaml reads as a whole sentence with both fields blank.
-    const yaml = readFileSync(join(process.cwd(), 'content/faq.yaml'), 'utf8');
-    const answers = [...yaml.matchAll(/answer: \|-\n((?: {6}.*\n?)+)/g)].map((m) => m[1].replace(/^ {6}/gm, '').trim());
+    const answers = savedAnswers();
     for (const answer of answers) {
       const text = tidySpaces(
         fillPlaceholders(dropBlankPlaceholders(answer, blank), { ...base, ...faqSettingValues({ ...today, contactEmail: '', interestUrl: '' }) }).text,
