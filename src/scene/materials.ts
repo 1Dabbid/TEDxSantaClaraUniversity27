@@ -710,6 +710,14 @@ export function createFloorMaterial(cheap: boolean) {
       totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.85) * spill * outside * uSpot * 3.2;
       // Red bounce spilling off the rug onto the polished deck.
       totalEmissiveRadiance += vec3(0.8, 0.0, 0.021) * (exp(-dr / 0.3) * 0.075 + exp(-dr / 0.9) * 0.02) * outside * uSpot;
+      // The lit curtain glows faintly on the boards at its foot (its track: curtain.ts), dark again right
+      // under the hem, so the cloth stands on the deck instead of ending over a black gap.
+      vec2 cq = vec2(p.x - ${CURTAIN.bendX.toFixed(2)}, ${(CURTAIN.z + CURTAIN.radius).toFixed(2)} - p.y);
+      bool bent = cq.x > 0.0 && cq.y > 0.0;
+      float cs = bent ? atan(cq.x, cq.y) * ${CURTAIN.radius.toFixed(2)} : cq.x;
+      float air = max((bent || cq.x <= 0.0) ? ${CURTAIN.radius.toFixed(2)} - (bent ? length(cq) : cq.y) : ${CURTAIN.radius.toFixed(2)} - cq.x, 0.0);
+      float foot = exp(-air / 0.85) * smoothstep(-0.05, 0.5, air) * exp(-pow((cs - 2.6) / 5.0, 2.0));
+      totalEmissiveRadiance += vec3(1.0, 0.72, 0.64) * foot * (0.7 + 0.6 * board * broad) * (1.0 - 0.5 * seam) * uSpot * clamp(uCone * 4.0, 0.0, 1.0) * 0.028;
       // The house lights (houseLights.ts) spill warm onto the downstage deck as the room fills.
       if (uHouseFill > 0.0) {
         float hz = p.x * ${Math.sin(HOUSE_AZ).toFixed(4)} + p.y * ${Math.cos(HOUSE_AZ).toFixed(4)};
@@ -872,7 +880,7 @@ export function createCurtainMaterial() {
       // Along the track (out into the dark at both wings) and up it (dark at the hem and overhead).
       float along = exp(-pow((s - 2.6) / 5.0, 2.0)) * smoothstep(${CURTAIN.to.toFixed(1)}, 7.5, s);
       float up = 1.0 - smoothstep(0.8, 4.3, vWorld.y);
-      float hem = 0.12 + 0.88 * smoothstep(0.0, 0.5, vWorld.y);
+      float hem = 0.04 + 0.96 * smoothstep(-0.04, 0.62, vWorld.y);
       // Only with the beam up: the hero and the engraving keep their black room.
       float on = uSpot * clamp(uCone * 4.0, 0.0, 1.0);
       vec3 lit = vec3(1.0, 0.79, 0.73) * (front * front * 0.06 + pow(side, 2.5) * 0.17 + sheen * 0.05);

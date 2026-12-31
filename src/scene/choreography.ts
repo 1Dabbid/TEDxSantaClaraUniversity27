@@ -1213,9 +1213,9 @@ const DESKTOP_MOVE: Move = {
     stage: [
       lk(2.85, LOW_LOOK),
       lk(3.15, LOW_LOOK, { fov: 41, cone: 0.46, spot: 0.92, warm: 0.3 }),
-      lk(3.5, STAGE_LOOK, { fov: 35, cone: 0.44, warm: 0.4 }),
-      lk(4.0, STAGE_LOOK, { fov: 34, cone: 0.55, spot: 0.95, warm: -0.45 }),
-      lk(4.3, STAGE_LOOK, { fov: 34, cone: 0.85, spot: 0.95, key: 0.45, rim: 1.1, vignette: 0.61, scrimEdge: 0.3, warm: -0.4 }),
+      lk(3.5, STAGE_LOOK, { fov: 35, cone: 0.72, warm: 0.4 }),
+      lk(4.0, STAGE_LOOK, { fov: 34, cone: 0.9, spot: 0.95, warm: -0.45 }),
+      lk(4.3, STAGE_LOOK, { fov: 34, cone: 1.0, spot: 0.95, key: 0.45, rim: 1.1, vignette: 0.61, scrimEdge: 0.3, warm: -0.4 }),
       lk(4.6, STAGE_LOOK, { fov: 35, cone: 1.05, spot: 0.98, key: 0.45, rim: 1.1, vignette: 0.6, scrimEdge: 0.5, warm: -0.35 }),
       lk(5.0, STAGE_LOOK, { fov: 35, cone: 1.05, spot: 1.0, key: 0.5, rim: 1.15, vignette: 0.6, scrimEdge: 0.6, warm: -0.3 }),
       lk(5.35, STAGE_LOOK, { fov: 35, cone: 0.85, spot: 1.02, key: 0.5, rim: 1.25, vignette: 0.6, scrimEdge: 0.7, warm: -0.22 }),

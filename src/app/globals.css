@@ -892,6 +892,11 @@ html:not(.motion) .speakers-scrim {
       radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 45%, rgb(0 0 0 / 0) 100%),
       linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 34%);
   }
+  /* The "to be announced" panel is dark glass and stops short of the microphone: no floor under it,
+     which crossed the lit curtain as a dark band while the stage scrolls away. */
+  html.motion .speakers-runway--tba .speakers-scrim {
+    background: radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 45%, rgb(0 0 0 / 0) 100%);
+  }
   html.motion .speakers-head-inner {
     padding-top: calc(var(--header-h) + 2.5rem);
   }
