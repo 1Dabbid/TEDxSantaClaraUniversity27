@@ -98,7 +98,7 @@ export function Newsletter({ settings }: { settings: Settings }) {
               <span aria-hidden="true" className={styles.rule} data-sign-rule />
               <span className="fine-print mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-mute">
                 <span>Mailing list · one form, no account</span>
-                {host ? <span className="text-subtle">Opens {host} in a new tab</span> : null}
+                {host ? <span>Opens {host} in a new tab</span> : null}
               </span>
               {host ? null : <span className="sr-only"> (opens in a new tab)</span>}
             </a>

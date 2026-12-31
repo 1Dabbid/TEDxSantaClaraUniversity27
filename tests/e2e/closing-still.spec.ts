@@ -105,6 +105,16 @@ test.describe('closing still', () => {
     await context.close();
   });
 
+  test('forced colours: hidden, never requested', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    const requested = requests(page);
+    await page.goto('/');
+    await toTheEnd(page);
+    await page.waitForTimeout(500);
+    await expect(closing(page)).toBeHidden();
+    expect(requested).toEqual([]);
+  });
+
   test('print: hidden', async ({ page }) => {
     await page.emulateMedia({ media: 'print' });
     await page.goto('/');
