@@ -167,6 +167,9 @@ test.describe('scene stills', () => {
       await scrollToSection(page, id, 0.2);
       await page.waitForTimeout(200);
     }
-    expect(requested).toEqual([]);
+    // The closing shot behind the mailing list is a still for everyone (closing-still.spec.ts).
+    expect(requested.filter((u) => !u.startsWith('/stills/closing-'))).toEqual([]);
+    await scrollToSection(page, 'newsletter', 0);
+    await expect.poll(() => requested).toEqual(['/stills/closing-landscape.avif']);
   });
 });

@@ -15,6 +15,7 @@ import {
   type SpotLight,
 } from 'three';
 import { portraitFraming } from './choreography';
+import { curtainGeometry } from './curtain';
 import { machinedLathe } from './geometry';
 import { HOUSE_AZ, RUG_RADIUS, SPOT_ANGLE, SPOT_HEIGHT, STAGE_EDGE_Z } from './layout';
 import {
@@ -42,12 +43,9 @@ function tint(t: typeof SPOT_TINT, w: number, out: Color) {
   return out.copy(t.neutral).lerp(w >= 0 ? t.warm : t.cool, Math.min(1, Math.abs(w)));
 }
 
-/** Upstage curtain: distance behind the stage centre, width, height. */
-const CURTAIN = { z: -4.6, width: 34, height: 8 };
-
 /**
  * Polished floor with spike tape, the red rug (thick pile, fuzzy edge), the
- * overhead spot with a visible beam and sparkling dust, a faint back curtain.
+ * overhead spot with a visible beam and sparkling dust, a heavy back curtain.
  */
 export default function Stage({ quality }: { quality: 'high' | 'low' }) {
   const high = quality === 'high';
@@ -94,8 +92,7 @@ export default function Stage({ quality }: { quality: 'high' | 'low' }) {
     dust.setAttribute('seed', new BufferAttribute(seed, 4));
     dust.computeBoundingSphere();
 
-    const curtain = new PlaneGeometry(CURTAIN.width, CURTAIN.height, high ? 400 : 200, 1);
-    curtain.translate(0, CURTAIN.height / 2, 0);
+    const curtain = curtainGeometry(high ? 10 : 6, high ? 14 : 8);
     return { floor, rug, cone, dust, curtain };
   }, [high]);
 
@@ -149,7 +146,7 @@ export default function Stage({ quality }: { quality: 'high' | 'low' }) {
       {/* The deck ends at the stage front, which turns with the house (HOUSE_AZ). */}
       <mesh geometry={geo.floor} material={mats.floor} rotation={[0, HOUSE_AZ, 0]} />
       <mesh geometry={geo.rug} material={mats.rug} onUpdate={reflected} />
-      <mesh geometry={geo.curtain} material={mats.curtain} position={[0, 0, CURTAIN.z]} onUpdate={reflected} />
+      <mesh geometry={geo.curtain} material={mats.curtain} onUpdate={reflected} />
       <spotLight
         ref={spot}
         onUpdate={reflected}

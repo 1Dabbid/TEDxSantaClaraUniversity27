@@ -12,7 +12,7 @@ import {
   Vector3,
   type InstancedMesh,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bevelledExtrude, roundedBox } from './geometry';
 import { SEATING, rowHeight, seatOrder } from './layout';
 import { createSeatMaterial } from './materials';
@@ -30,10 +30,11 @@ function seatGeometry(detail: number) {
   shape.bezierCurveTo(-0.1, 0.33, -w + 0.02, 0.29, -w + 0.008, 0.16);
   shape.lineTo(-w, -0.22);
   shape.quadraticCurveTo(-w - 0.004, -0.27, -w + 0.02, -0.28);
-  const back = bevelledExtrude(shape, 0.075, 0.018, detail * 3);
+  // Smooth over the curves (the bevel, the arched top), so the back reads as padding, not as facets.
+  const back = toCreasedNormals(bevelledExtrude(shape, 0.075, 0.03, detail * 4), 0.9);
   back.rotateX(0.16);
   back.translate(0, 0.74, 0.21);
-  const cushion = roundedBox(0.48, 0.09, 0.45, 0.03, detail);
+  const cushion = toCreasedNormals(roundedBox(0.48, 0.09, 0.45, 0.03, detail), 0.9);
   cushion.translate(0, 0.44, -0.02);
   const armL = roundedBox(0.05, 0.62, 0.52, 0.012, Math.max(1, detail - 1));
   armL.translate(-0.275, 0.31, 0.0);

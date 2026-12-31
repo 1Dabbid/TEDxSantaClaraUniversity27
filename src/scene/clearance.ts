@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { CURTAIN_FOLD, curtainAir } from './curtain';
 import { AUDIENCE_FLOOR_Y, MIC, PIVOT_WORLD, SEATING, STAGE_EDGE_Z, STAND_BASE, STAND_TOP_Y, barrelRadius, micToWorld, rowHeight, toHouse } from './layout';
 
 /**
@@ -70,7 +71,7 @@ export function clearance(p: Vector3): [number, string] {
   if (onStage) take(p.y - (Math.hypot(p.x, p.z) < 1.52 ? 0.0185 : 0), 'floor');
   else take(Math.hypot(p.y - AUDIENCE_FLOOR_Y, 0), 'audience floor');
   take(Math.hypot(Math.max(0, h.z - STAGE_EDGE_Z), Math.max(0, p.y)), 'stage lip');
-  take(p.z + 4.6 - 0.1, 'curtain');
+  take(curtainAir(p) - CURTAIN_FOLD, 'curtain');
   for (const s of SEATS) {
     const dx = Math.max(0, Math.abs(h.x - s.x) - 0.3);
     const dy = Math.max(0, Math.abs(h.y - s.y) - 0.45);

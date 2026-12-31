@@ -25,6 +25,7 @@ import {
   STAND_BASE,
   rowHeight,
 } from './layout';
+import { CURTAIN } from './curtain';
 import { EMPTY_MASK } from './textures';
 
 /** Tangent of the overhead spot's nominal half-angle (the beam just covers the rug). */
@@ -709,6 +710,14 @@ export function createFloorMaterial(cheap: boolean) {
       totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.85) * spill * outside * uSpot * 3.2;
       // Red bounce spilling off the rug onto the polished deck.
       totalEmissiveRadiance += vec3(0.8, 0.0, 0.021) * (exp(-dr / 0.3) * 0.075 + exp(-dr / 0.9) * 0.02) * outside * uSpot;
+      // The lit curtain glows faintly on the boards at its foot (its track: curtain.ts), dark again right
+      // under the hem, so the cloth stands on the deck instead of ending over a black gap.
+      vec2 cq = vec2(p.x - ${CURTAIN.bendX.toFixed(2)}, ${(CURTAIN.z + CURTAIN.radius).toFixed(2)} - p.y);
+      bool bent = cq.x > 0.0 && cq.y > 0.0;
+      float cs = bent ? atan(cq.x, cq.y) * ${CURTAIN.radius.toFixed(2)} : cq.x;
+      float air = max((bent || cq.x <= 0.0) ? ${CURTAIN.radius.toFixed(2)} - (bent ? length(cq) : cq.y) : ${CURTAIN.radius.toFixed(2)} - cq.x, 0.0);
+      float foot = exp(-air / 0.85) * smoothstep(-0.05, 0.5, air) * exp(-pow((cs - 2.6) / 5.0, 2.0));
+      totalEmissiveRadiance += vec3(1.0, 0.72, 0.64) * foot * (0.7 + 0.6 * board * broad) * (1.0 - 0.5 * seam) * uSpot * clamp(uCone * 4.0, 0.0, 1.0) * 0.028;
       // The house lights (houseLights.ts) spill warm onto the downstage deck as the room fills.
       if (uHouseFill > 0.0) {
         float hz = p.x * ${Math.sin(HOUSE_AZ).toFixed(4)} + p.y * ${Math.cos(HOUSE_AZ).toFixed(4)};
@@ -835,39 +844,57 @@ export function createRugMaterial(cheap: boolean) {
   return m;
 }
 
-/** Faint upstage curtain: heavy velvet with soft vertical folds catching a little spill. */
+/**
+ * The upstage curtain (geometry: curtain.ts): charcoal velvet. All its light is written here, in the
+ * cloth's own frame (across the fold, up, out into the room), so it holds together all the way round
+ * the bend: the glow of the beam and the lit rug at the centre of the stage, a raking wash from
+ * the side that models each fold, creases that keep the light out, a velvet sheen on faces turned
+ * away from the lens. It comes up from the dark of the deck and is gone again above head height and
+ * out towards the wings.
+ */
 export function createCurtainMaterial() {
   const m = new MeshStandardMaterial({ color: lin('#0c0b0c'), metalness: 0, roughness: 0.85, envMapIntensity: 0 });
-  const folds = /* glsl */ `
-    float foldPhase(float x) { return x * 5.2 + vnoise(vec2(x * 0.9, 1.0)) * 5.0; }`;
   patch(m, 'curtain', {
     noEnv: true,
     uniforms: {},
-    vertexHead: `${GLSL_NOISE}\n${folds}`,
-    vertexBody: `
-      transformed.z += sin(foldPhase(position.x)) * 0.09;
-      vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
-    fragmentHead: folds,
+    vertexHead: 'attribute vec3 aFold; varying vec3 vFold;',
+    vertexBody: 'vFold = aFold;',
+    fragmentHead: 'varying vec3 vFold;',
     fragmentBody: `
-      float x = vObj.x;
-      float ph = foldPhase(x);
-      vec3 tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-      normal = normalize(normal - tx * cos(ph) * 0.75);
-      vec3 Nw = toWorld(normal);
-      float lam = clamp(dot(Nw, normalize(vec3(0.35, 0.25, 1.0))), 0.0, 1.0);
-      float pool = exp(-pow(vWorld.x / 3.6, 2.0)) * smoothstep(0.0, 1.0, vWorld.y) * (1.0 - smoothstep(1.8, 5.5, vWorld.y));
-      float sheen = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-      totalEmissiveRadiance += vec3(1.0, 0.82, 0.78) * (lam * lam * 0.055 + sheen * 0.025) * pool * uSpot;
+      vec3 Nt = toWorld(normal);
+      vec3 Tt = normalize(cross(vec3(0.0, 1.0, 0.0), Nt));
+      float s = vFold.z;
+      // The nap and the weight of the cloth: long, soft irregularities down each fold.
+      float nap = vnoise(vec2(s * 7.0, vWorld.y * 0.8)) - 0.5;
+      vec3 n = normalize(vec3(-vFold.x + nap * 0.55, 0.06, 1.0));
+      vec3 Nw = normalize(Tt * n.x + vec3(0.0, n.y, 0.0) + Nt * n.z);
+      normal = normalize((viewMatrix * vec4(Nw, 0.0)).xyz);
+      float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      // The creases are deep: light only reaches the cloth as it comes forward.
+      float open_ = smoothstep(0.02, 0.62, vFold.y);
+      float ao = 0.06 + 0.94 * open_ * open_;
+      vec2 toBeam = normalize(-vWorld.xz);
+      float front = clamp(n.x * dot(toBeam, Tt.xz) + n.z * dot(toBeam, Nt.xz), 0.0, 1.0);
+      float side = clamp(dot(n, vec3(-0.74, 0.12, 0.66)), 0.0, 1.0);
+      float sheen = pow(1.0 - ndv, 3.0);
+      // Along the track (out into the dark at both wings) and up it (dark at the hem and overhead).
+      float along = exp(-pow((s - 2.6) / 5.0, 2.0)) * smoothstep(${CURTAIN.to.toFixed(1)}, 7.5, s);
+      float up = 1.0 - smoothstep(0.8, 4.3, vWorld.y);
+      float hem = 0.04 + 0.96 * smoothstep(-0.04, 0.62, vWorld.y);
+      // Only with the beam up: the hero and the engraving keep their black room.
+      float on = uSpot * clamp(uCone * 4.0, 0.0, 1.0);
+      vec3 lit = vec3(1.0, 0.79, 0.73) * (front * front * 0.06 + pow(side, 2.5) * 0.17 + sheen * 0.05);
+      totalEmissiveRadiance += lit * ao * along * up * up * hem * on;
       // Faint red bounce from the rug on the bottom of the folds.
-      totalEmissiveRadiance += vec3(0.8, 0.0, 0.021) * lam * exp(-vWorld.y / 0.7) * exp(-pow(vWorld.x / 2.0, 2.0)) * uSpot * 0.03;
+      totalEmissiveRadiance += vec3(0.8, 0.0, 0.021) * front * ao * exp(-vWorld.y / 0.8) * hem * along * on * 0.045;
       // The house lights (houseLights.ts) wash the folds warm from the auditorium as the room fills:
       // the end of the Tickets count lights the back of the stage as well as the seats.
       if (uHouseFill > 0.0) {
         float lamH = clamp(dot(Nw, normalize(vec3(${(Math.sin(HOUSE_AZ) * 0.8).toFixed(3)}, 0.35, ${(Math.cos(HOUSE_AZ) * 0.8).toFixed(3)}))), 0.0, 1.0);
         float washH = smoothstep(0.0, 0.8, vWorld.y) * (1.0 - smoothstep(1.2, 5.0, vWorld.y)) * exp(-pow((vWorld.x + 2.5) / 7.0, 2.0));
-        totalEmissiveRadiance += vec3(1.0, 0.5, 0.24) * (0.35 + 0.65 * lamH) * washH * uHouseFill * uSeatGain * 0.022;
+        totalEmissiveRadiance += vec3(1.0, 0.5, 0.24) * (0.35 + 0.65 * lamH) * ao * washH * uHouseFill * uSeatGain * 0.022;
       }
-      diffuseColor.rgb *= 0.6 + 0.4 * lam;`,
+      diffuseColor.rgb *= ao;`,
   });
   return m;
 }
@@ -920,7 +947,7 @@ export function createVenueMaterial(cheap = false) {
  * comes from its place in the lighting order (the instanced `aSeat`) against uSeatLit.
  */
 export function createSeatMaterial() {
-  const m = new MeshStandardMaterial({ color: lin('#1e1e22'), metalness: 0.0, roughness: 0.6, envMapIntensity: 0.2 });
+  const m = new MeshStandardMaterial({ color: lin('#1f1d1d'), metalness: 0.0, roughness: 0.7, envMapIntensity: 0.2 });
   patch(m, 'seat', {
     uniforms: {
       uEdge: { value: lin('#ffd9c4').multiplyScalar(0.34) },
@@ -1081,7 +1108,10 @@ export function createConeMaterial(cheap = false) {
           vec3 p = ro + rd * (tEnter + (float(i) + jit) * dt);
           sum += density(p, rd);
         }
-        sum *= dt;
+        // The deck hides the back of the hull below this fragment, and the haze with it: let it thin
+        // out towards that line (over a longer way from the crane), or it ends in a hard curve on the
+        // boards round the rug.
+        sum *= dt * smoothstep(0.0, mix(1.1, 2.2, smoothstep(0.8, 2.6, ro.y)), vWorld.y);
         // Low in the beam the haze also catches red light bounced off the rug.
         vec3 pm = ro + rd * (tEnter + 0.5 * len);
         float bounce = exp(-max(pm.y, 0.0) / 0.9) * exp(-max(length(pm.xz) - ${RUG_RADIUS.toFixed(2)}, 0.0) / 0.6);
@@ -1147,7 +1177,8 @@ export function createDustMaterial() {
         float size = (0.8 + seed.z * 1.2) * 0.016;
         float px = size * uScale / -mv.z;
         gl_PointSize = clamp(px, 2.5, 24.0);
-        float fadeNear = smoothstep(0.3, 1.5, -mv.z);
+        // From the back of the house a mote is far under a pixel: only the brightest still show.
+        float fadeNear = smoothstep(0.3, 1.5, -mv.z) * (1.0 - 0.8 * smoothstep(8.0, 13.0, -mv.z));
         // Not in the lowest air of the beam: dust there sits in front of the rug on screen and read
         // as specks on it.
         float high = smoothstep(0.6, 1.5, p.y);

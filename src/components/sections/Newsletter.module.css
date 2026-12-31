@@ -1,3 +1,91 @@
+/* The closing shot (Newsletter.tsx): one screen of the lit stage behind the section, faded out of
+   the black above and below it. Wide: the stage stands right of the headline, over the sign line. */
+.closing {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -10;
+  height: min(100%, 100svh);
+  overflow: clip;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+.closing img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 76% 50%;
+  transform-origin: 78% 50%;
+}
+/* Its veil: behind the headline and the intro, then under the sign line and its caption. */
+.closing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.5) 42%, rgb(0 0 0 / 0) 66%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0) 53%, rgb(0 0 0 / 0.68) 66%);
+}
+
+/* Black behind it, not a scrim: after a jump down the page the live canvas can still be on its last
+   frame, a second microphone behind this one. */
+@media screen {
+  .room {
+    background: #000;
+  }
+}
+
+/* Tall: the picture first, the words under it. The copy fills the width here, so the section opens
+   with room for the stage; the copy then runs over the aisle and the seats. */
+@media screen and (max-aspect-ratio: 9/10) {
+  .closing {
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 60%, transparent);
+  }
+  .closing img {
+    /* Cropped top and bottom on a tablet: the rug still ends above the headline. */
+    object-position: 50% 40%;
+    transform-origin: 50% 36%;
+  }
+  .closing::after {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.8) 45.5%);
+  }
+  @media (forced-colors: none) {
+    :global(html:not(.save-data)) .room {
+      padding-top: 46svh;
+    }
+  }
+}
+
+/* At most a very slow push in, led by the scroll. Motion on only. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.motion) .closing img {
+      animation: closing-push linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes closing-push {
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .closing {
+    opacity: 0.5;
+  }
+}
+/* `display: none` also keeps the lazy image from ever being requested. */
+:global(html.save-data) .closing {
+  display: none;
+}
+@media print, (forced-colors: active), (prefers-reduced-data: reduce) {
+  .closing {
+    display: none;
+  }
+}
+
 /* The signature line: a resting hairline that inks in from the left on hover/focus. */
 .line {
   outline-offset: 8px;

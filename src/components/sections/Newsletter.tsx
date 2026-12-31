@@ -20,6 +20,31 @@ function hostOf(url: string): string | null {
   }
 }
 
+/** The portrait frame for a window taller than wide (the same rule as SceneStills.tsx). */
+const TALL = '(max-aspect-ratio: 9/10)';
+const WIDE_SIZE = { width: 1600, height: 900 };
+const TALL_SIZE = { width: 780, height: 1560 };
+
+/**
+ * The last shot: the lit stage from the back row, the house lights up. A still
+ * of the scene for every visitor (`npm run stills`, shot "closing"), so the
+ * live canvas stays asleep down here. Lazy: requested only near the end of the
+ * page, and never in print, under Save-Data or in forced colours
+ * (Newsletter.module.css).
+ */
+function ClosingStill() {
+  return (
+    <div className={styles.closing} data-closing-still aria-hidden="true">
+      <picture>
+        <source media={TALL} type="image/avif" srcSet="/stills/closing-portrait.avif" {...TALL_SIZE} />
+        <source media={TALL} type="image/webp" srcSet="/stills/closing-portrait.webp" {...TALL_SIZE} />
+        <source type="image/avif" srcSet="/stills/closing-landscape.avif" {...WIDE_SIZE} />
+        <img src="/stills/closing-landscape.webp" {...WIDE_SIZE} alt="" loading="lazy" decoding="async" fetchPriority="low" />
+      </picture>
+    </div>
+  );
+}
+
 /** The closing call to action: a signature line you sign by joining the list. */
 export function Newsletter({ settings }: { settings: Settings }) {
   const open = Boolean(settings.newsletterUrl);
@@ -32,7 +57,8 @@ export function Newsletter({ settings }: { settings: Settings }) {
     Boolean(settings.speakerApplicationsUrl);
 
   return (
-    <SectionShell id="newsletter" scrim="solid" className="py-24 sm:py-36">
+    <SectionShell id="newsletter" scrim="none" className={`py-24 sm:py-36 ${styles.room}`}>
+      <ClosingStill />
       <NewsletterMotion />
       <div className="shell">
         <div data-reveal="fade">
@@ -72,7 +98,7 @@ export function Newsletter({ settings }: { settings: Settings }) {
               <span aria-hidden="true" className={styles.rule} data-sign-rule />
               <span className="fine-print mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-mute">
                 <span>Mailing list · one form, no account</span>
-                {host ? <span className="text-subtle">Opens {host} in a new tab</span> : null}
+                {host ? <span>Opens {host} in a new tab</span> : null}
               </span>
               {host ? null : <span className="sr-only"> (opens in a new tab)</span>}
             </a>
