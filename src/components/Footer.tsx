@@ -96,11 +96,11 @@ export async function Footer({ settings }: { settings: Settings }) {
         </p>
 
         {/* Phones: the Site list at the left, Elsewhere and Contact stacked beside it. */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-12 py-14 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:grid-rows-[auto_1fr] max-sm:gap-x-8 max-sm:gap-y-8 max-sm:py-12 lg:grid-cols-12 lg:gap-10">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 py-14 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:grid-rows-[auto_1fr] max-sm:gap-x-8 max-sm:gap-y-8 max-sm:py-12 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-10 xl:gap-10">
           {/* TED's required language, verbatim from content/ted-language.yaml (Contact & site > Required TED language).
               Left column on desktop; on phones and tablets it follows the links and contacts, so the
               sign-off reads date, where to go, who to write to, then the licence texts. */}
-          <div className="col-span-2 space-y-10 max-lg:order-last lg:col-span-5">
+          <div className="col-span-2 space-y-10 max-lg:order-last lg:col-span-4 xl:col-span-5">
             <section aria-labelledby="footer-tedx">
               <h2 id="footer-tedx" className="fine-print text-white">
                 About <Tedx />
@@ -135,7 +135,7 @@ export async function Footer({ settings }: { settings: Settings }) {
             </section>
           </div>
 
-          <nav aria-labelledby="footer-site" className="max-sm:row-span-2 lg:col-span-2 lg:col-start-7">
+          <nav aria-labelledby="footer-site" className="max-sm:row-span-2 lg:col-span-2 lg:col-start-5 xl:col-start-7">
             <h2 id="footer-site" className="fine-print scroll-mt-[calc(var(--header-h)+1.5rem)] text-white">
               Site
             </h2>
@@ -153,7 +153,7 @@ export async function Footer({ settings }: { settings: Settings }) {
             </ul>
           </nav>
 
-          <div className="col-span-1 lg:col-span-2">
+          <div className="col-span-1 lg:col-span-3 xl:col-span-2">
             <h2 className="fine-print text-white">
               Elsewhere
             </h2>
@@ -183,7 +183,7 @@ export async function Footer({ settings }: { settings: Settings }) {
             </ul>
           </div>
 
-          <div className="col-span-1 lg:col-span-2">
+          <div className="col-span-1 lg:col-span-3 xl:col-span-2">
             <h2 className="fine-print text-white">
               Contact
             </h2>

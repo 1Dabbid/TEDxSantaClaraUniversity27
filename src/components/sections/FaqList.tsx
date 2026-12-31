@@ -64,7 +64,7 @@ export function FaqList({ items, ids, className = '' }: { items: FaqItem[]; ids?
           <li key={i} id={id} className="min-w-0 border-b border-white/15 data-linked:border-b-accent">
             <details className="faq-clause group">
               <summary
-                className="group/q grid min-h-11 cursor-pointer list-none grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-baseline gap-2 py-6 text-lg font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:grid-cols-[4rem_minmax(0,1fr)_2.5rem] sm:text-2xl sm:tracking-tight [&::-webkit-details-marker]:hidden"
+                className="group/q grid min-h-11 cursor-pointer list-none grid-cols-[2.5rem_minmax(0,1fr)_2rem] max-[379.98px]:grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-baseline gap-2 py-6 text-lg font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:grid-cols-[4rem_minmax(0,1fr)_2.5rem] sm:text-2xl sm:tracking-tight [&::-webkit-details-marker]:hidden"
               >
                 <span
                   aria-hidden="true"
@@ -85,7 +85,7 @@ export function FaqList({ items, ids, className = '' }: { items: FaqItem[]; ids?
                   <span className="faq-icon-v absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-current" />
                 </span>
               </summary>
-              <div className="faq-answer grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] gap-2 pb-8 sm:grid-cols-[4rem_minmax(0,1fr)_2.5rem]">
+              <div className="faq-answer grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] max-[379.98px]:grid-cols-[2rem_minmax(0,1fr)_1.5rem] gap-2 pb-8 sm:grid-cols-[4rem_minmax(0,1fr)_2.5rem]">
                 <span aria-hidden="true" />
                 {id ? (
                   <div className="min-w-0">

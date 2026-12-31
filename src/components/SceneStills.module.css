@@ -117,8 +117,8 @@
     height: 100lvh;
   }
   /* Upright phones have no floor under the hero and a theme that opens from nothing (globals.css):
-     the lone still fades out at its foot instead of stopping in a straight cut. */
-  @media (max-width: 767.98px) and (max-aspect-ratio: 9/10) {
+     the lone still fades out at its foot instead of stopping in a straight cut. So does a phone on its side. */
+  @media ((max-width: 767.98px) and (max-aspect-ratio: 9/10)) or ((max-height: 43.99rem) and (min-aspect-ratio: 1/1)) {
     .stack {
       mask-image: linear-gradient(to bottom, #000 70%, transparent);
     }

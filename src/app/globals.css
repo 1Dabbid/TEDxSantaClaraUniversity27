@@ -831,6 +831,12 @@ html:not(.motion) .reading-progress {
     max-width: 46rem;
     margin-top: auto;
   }
+  /* Narrow desktops: the clauses stop short of the microphone's own lettering. */
+  @media (min-width: 1024px) {
+    html.motion .theme-fine {
+      max-width: min(46rem, 63vw);
+    }
+  }
   html.motion .theme-fine .theme-phrase {
     color: var(--color-mute);
     text-decoration: underline 1px transparent;
@@ -1027,8 +1033,9 @@ html:not(.motion) .speakers-scrim {
     background:
       radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 45%, rgb(0 0 0 / 0) 100%),
       linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 34%);
-    /* The theme's tail hands over to it; pinned, this strip is behind the header. */
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--header-h));
+    /* No edge where it comes in over the theme's tail; never from nothing, or the lit curtain
+       shows as a strip along the top while the stage is pinned. */
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.6), #000 3rem);
   }
   /* The stage clips its floor at the section's end. This carries it on into Schedule, whose right side
      is open, and lets it go slowly: a short fade there is a visible edge across the lit wall. */
@@ -1067,6 +1074,11 @@ html:not(.motion) .speakers-scrim {
   /* On shorter screens the rug rises toward the caption: a local scrim behind it. */
   /* The box is as wide as the caption (not the full row), so the scrim stays a
      soft pool behind the text, left of the microphone, and never a band across the frame. */
+  html.motion [data-speakers-title] {
+    /* Over the caption's scrim, which reaches up behind the title's last line. */
+    position: relative;
+    z-index: 1;
+  }
   html.motion .speakers-meta {
     position: relative;
     isolation: isolate;
@@ -1169,7 +1181,7 @@ html:not(.motion) .speakers-scrim {
 }
 /* Where the speakers are a plain list (all but the pinned stage), the bare picture under the last card
    would stand out as a lit bar above Schedule's scrim: the light goes down behind the list already.
-   Shaped like .schedule-scrim: the full width, or on wide screens its left column only. */
+   Shaped like .schedule-scrim (below, together): the full width, or on wide screens its left column only. */
 .speakers-runway::after {
   content: '';
   position: absolute;
@@ -1186,17 +1198,6 @@ html:not(.motion) .speakers-scrim {
     rgb(0 0 0 / 0.78) 18rem,
     var(--seam-out)
   );
-}
-@media (min-width: 1024px) {
-  .speakers-runway::after {
-    background: linear-gradient(
-      to right,
-      rgb(0 0 0 / 0.88),
-      rgb(0 0 0 / 0.82) 42%,
-      rgb(0 0 0 / 0.35) 50%,
-      rgb(0 0 0 / 0) 58%
-    );
-  }
 }
 /* Tablets under a pinned theme: the theme ends open on its right side, so this scrim comes in from
    nothing behind the header instead of starting as a bar. */
@@ -1222,15 +1223,21 @@ html:not(.motion) .speakers-scrim {
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.84), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.84));
 }
 @media (min-width: 1024px) {
+  .speakers-runway::after,
   .schedule-scrim {
     /* Right edge of the 32rem timeline column, in px from the viewport left. */
     --col-end: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 3.5rem) + 32rem);
+    /* Long and eased: a short one cut the round rug with a straight edge. */
+    --ramp: clamp(15rem, 22vw, 26rem);
     background: linear-gradient(
       to right,
       rgb(0 0 0 / 0.88),
-      rgb(0 0 0 / 0.82) calc(var(--col-end) + 1rem),
-      rgb(0 0 0 / 0.35) calc(var(--col-end) + 7rem),
-      rgb(0 0 0 / 0) calc(var(--col-end) + 15rem)
+      rgb(0 0 0 / 0.82) var(--col-end),
+      rgb(0 0 0 / 0.68) calc(var(--col-end) + 0.2 * var(--ramp)),
+      rgb(0 0 0 / 0.47) calc(var(--col-end) + 0.4 * var(--ramp)),
+      rgb(0 0 0 / 0.26) calc(var(--col-end) + 0.6 * var(--ramp)),
+      rgb(0 0 0 / 0.1) calc(var(--col-end) + 0.8 * var(--ramp)),
+      rgb(0 0 0 / 0) calc(var(--col-end) + var(--ramp))
     );
   }
 }
@@ -1806,6 +1813,13 @@ html.reduce-motion {
   top: calc(-1 * var(--header-h) + var(--hero-still-drop, 0px));
   height: 100svh;
   mask-image: none;
+}
+/* Phones, upright or on their side: the hero is taller than its picture, so the picture fades out at its
+   foot instead of cutting the stand off in a straight line. */
+@media ((max-width: 767.98px) and (max-aspect-ratio: 9/10)) or ((max-height: 43.99rem) and (min-aspect-ratio: 1/1)) {
+  #main:has(> [data-scene-stills]) > [data-section='hero']::before {
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
 }
 /* Phones: the still is framed for a 390x844 screen. On a shorter one the headline ends lower in
    the frame, so the still comes down with it (also in SceneStills.module.css) and the grille stays

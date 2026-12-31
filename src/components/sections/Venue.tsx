@@ -115,7 +115,7 @@ export function Venue({ settings, timesAbove }: { settings: Settings; timesAbove
           {/* Coordinate plate: a proof with crop marks, on its own near-solid ground so it never depends on the canvas. */}
           <figure
             data-venue-plate
-            className="relative mx-auto w-full max-w-sm bg-black/80 p-6 max-sm:flex max-sm:max-w-none max-sm:items-center max-sm:gap-4 max-sm:p-4 sm:p-7 md:col-span-5 md:mx-0 md:ml-auto lg:col-span-4"
+            className="relative mx-auto w-full max-w-sm bg-black/80 p-6 max-sm:flex max-sm:max-w-none max-sm:items-center max-sm:gap-4 max-sm:p-4 sm:p-7 sm:max-lg:outline sm:max-lg:outline-1 sm:max-lg:-outline-offset-1 sm:max-lg:outline-white/10 md:col-span-5 md:mx-0 md:ml-auto lg:col-span-4"
           >
             <CropMarks />
             <div className="flex items-baseline justify-between gap-4 max-sm:hidden">

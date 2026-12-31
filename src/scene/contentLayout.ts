@@ -283,7 +283,8 @@ export function measureHero(): HeroPlace {
       right = Math.max(right, w.getBoundingClientRect().right - tx);
     }
     if (right < 0) return { wideCopy: false };
-    const heroX = Math.round((right / vw + 0.145) * 200) / 200;
+    // A share of the width, but never less than the grille needs: its size follows the height (4:3 windows).
+    const heroX = Math.round((right / vw + Math.max(0.145, 0.016 + (0.215 * vh) / vw)) * 200) / 200;
     // A phone on its side: the bar at the top is a fifth of the frame, so the microphone stands lower, under it.
     const bar = vh < SHORT_FRAME ? (document.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 0) : 0;
     const heroY = Math.min(HERO_Y_LOWEST, Math.round((bar / vh + SHORT_HERO_REACH) * 200) / 200);
