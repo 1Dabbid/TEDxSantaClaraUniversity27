@@ -673,8 +673,9 @@ html:not(.motion) .reading-progress {
       rgb(0 0 0 / 0.72) 8.5rem,
       rgb(0 0 0 / 0.6) 12rem,
       rgb(0 0 0 / 0.42) 15rem,
-      rgb(0 0 0 / 0.42) calc(100% - 7rem),
-      rgb(0 0 0 / 0.88)
+      rgb(0 0 0 / 0.42) calc(100% - 12rem),
+      rgb(0 0 0 / 0.92) calc(100% - 4rem),
+      rgb(0 0 0 / 0.94)
     );
   }
   html.motion .theme-fine::before {
@@ -711,8 +712,9 @@ html:not(.motion) .reading-progress {
   }
 }
 /* A tablet held upright, over the live scene only (its still is dark enough): the
-   macro's lower lines come up behind the second column. The clauses end near the
-   stage's foot, so the fade under them is shorter. */
+   macro's lower lines come up behind the second column. The scrim runs on to the
+   stage's foot (which clips it), where .theme-runway::after takes it over: opening
+   again between the clauses and Speakers, it left a lit patch at the right edge. */
 @media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (max-aspect-ratio: 9/10) {
   html.motion .theme-fine {
     position: relative;
@@ -721,11 +723,11 @@ html:not(.motion) .reading-progress {
   html.motion .theme-fine::before {
     content: '';
     position: absolute;
-    inset: -3.5rem -100vw -1.5rem calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
+    inset: -3.5rem -100vw -100vh calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
     z-index: -1;
     pointer-events: none;
     background: rgb(0 0 0 / 0.66);
-    mask-image: linear-gradient(to bottom, transparent, #000 3.5rem, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 3.5rem);
   }
 }
 
@@ -790,6 +792,20 @@ html:not(.motion) .reading-progress {
       rgb(0 0 0 / 0) 98%
     );
     mask-image: linear-gradient(to bottom, #000, transparent);
+  }
+  /* Portrait tablets: the clauses' scrim (.theme-fine::before) lies over the stage's foot as well. */
+  @media (max-width: 1023.98px) and (max-aspect-ratio: 9/10) {
+    html.motion .theme-runway::after {
+      background: linear-gradient(
+        to right,
+        rgb(0 0 0 / 0.98),
+        rgb(0 0 0 / 0.97) 50%,
+        rgb(0 0 0 / 0.94) 68%,
+        rgb(0 0 0 / 0.87) 75%,
+        rgb(0 0 0 / 0.73) 90%,
+        rgb(0 0 0 / 0.66) 98%
+      );
+    }
   }
   html.motion .theme-stage {
     position: sticky;

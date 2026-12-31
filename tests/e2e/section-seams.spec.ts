@@ -84,7 +84,9 @@ async function light(page: Page, reader: Page, id: string) {
 
 for (const c of [
   { name: 'desktop, motion', width: 1440, height: 900 },
-  { name: 'phone, motion', width: 390, height: 844, phone: true },
+  // Upright phones: Hero has no floor and Theme's wash starts from nothing, so the microphone is seen
+  // whole between the two blocks of text (globals.css). An opening by design; it still may not have an edge.
+  { name: 'phone, motion', width: 390, height: 844, phone: true, open: 'theme' },
   // Theme's oval scrim opens a little toward the bottom of its open right edge (17 of 255, over 200 rows,
   // where the picture is black): not a bar, which measured 135 to 230 before the hand-over.
   { name: 'tablet, motion', width: 820, height: 1180, phone: true, bar: 20 },
@@ -103,7 +105,7 @@ for (const c of [
         const where = `${id}, ${COLUMNS[i] * 100}% across`;
         const near = v.slice(REACH - 100, REACH + 101);
         // A bar: lighter around the join than on both sides of it.
-        expect(Math.max(...near) - Math.max(v[0], v[v.length - 1]), `${where}: bar`).toBeLessThanOrEqual(c.bar ?? 12);
+        if (id !== c.open) expect(Math.max(...near) - Math.max(v[0], v[v.length - 1]), `${where}: bar`).toBeLessThanOrEqual(c.bar ?? 12);
         // A line: a jump between two neighbouring rows.
         const jump = Math.max(...near.slice(1).map((n, k) => Math.abs(n - near[k])));
         expect(jump, `${where}: line`).toBeLessThanOrEqual(8);
