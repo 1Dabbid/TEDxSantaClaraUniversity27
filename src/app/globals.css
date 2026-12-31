@@ -281,14 +281,15 @@ html:not(.motion) .reading-progress {
   transform-origin: 0% 100%;
 }
 /* Phones: one word per line, sized server-side to fill the column (--hero-em is
-   the widest word in em, see Hero.tsx). Bold, and capped at 18svh so name,
-   theme, date, venue and both actions still fit a 360x740 first screen. */
+   the widest word in em, see Hero.tsx; 0.04 is its mask's side padding). Bold,
+   and capped at 18svh so name, theme, date, venue and both actions still fit a
+   360x740 first screen. */
 @media (max-width: 639.98px) {
   .hero-title {
     font-size: min(
       calc(
         (100vw - 2 * max(1.25rem, 4vw) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) /
-          var(--hero-em, 4) * 0.985
+          (var(--hero-em, 4) + 0.04) * 0.985
       ),
       18svh
     );
@@ -309,7 +310,7 @@ html:not(.motion) .reading-progress {
 }
 /* Hero scrim: behind the text column only. Desktop: the left ~60%, fading out
    before the mic on the right third. Phones: behind the narrow text column on
-   the left and the title, leaving the lower right open for the mic. */
+   the left, block by block (.hero-local), leaving the right open for the mic. */
 .hero-scrim {
   background: linear-gradient(
     to right,
@@ -368,13 +369,54 @@ html:not(.motion) .reading-progress {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
+  .hero-tagline {
+    max-width: 22rem;
+  }
 }
 @media (max-width: 1023.98px) and (max-aspect-ratio: 9/10) {
+  /* No wash: the microphone stands beside the copy, lit (src/scene/choreography.ts,
+     tallOpening). It rises behind the smaller lines as the hero scrolls out, so
+     each block of them carries its own soft scrim, no wider than its text. */
   .hero-scrim {
-    background:
-      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 40%),
-      linear-gradient(to right, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.8) 58%, rgb(0 0 0 / 0.3) 80%, rgb(0 0 0 / 0) 92%);
+    background: none;
   }
+  .hero-local {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero-local::before {
+    content: '';
+    position: absolute;
+    inset: -2.5rem var(--local-r, -0.75rem) -2.5rem calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(0 0 0 / var(--local-a, 0.84));
+    mask-image:
+      linear-gradient(to right, #000 calc(100% - 2.5rem), transparent),
+      linear-gradient(to bottom, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    mask-composite: intersect;
+  }
+  /* The facts' longest line runs to the end of its column. */
+  .hero-facts {
+    --local-r: -3rem;
+  }
+  /* The tagline stands beside the grille, which is only behind the end of a line
+     on the narrowest phones: a light one, so its edge does not show. */
+  .hero-tagline {
+    --local-a: 0.55;
+  }
+  @media (forced-colors: active) {
+    .hero-local::before {
+      display: none;
+    }
+  }
+}
+/* Under a fully opaque bar with square corners Chromium can skip drawing a strip
+   of the fixed canvas, and the strip it leaves out is at the foot of the screen,
+   as tall as the header: a hard black edge across the microphone's stand. A
+   corner radius too small to see avoids it. */
+.site-header {
+  border-radius: 0 0 0.5px 0.5px;
 }
 .scroll-cue-line {
   position: relative;
@@ -584,6 +626,34 @@ html:not(.motion) .reading-progress {
     mask-image: linear-gradient(to bottom, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent);
   }
 }
+/* A phone held upright, with motion: the microphone comes up lit behind the end
+   of the hero and turns into the engraved barrel, so nothing goes dark at the
+   section boundary: the hero has no floor and the theme's wash starts from
+   nothing. It is dense behind the small label and again under the clauses
+   (their own scrim, stronger here), and light behind the big phrases and in the
+   gaps round them, where the engraving is read. */
+@media (max-width: 767.98px) and (max-aspect-ratio: 9/10) {
+  html.motion .hero-floor {
+    display: none;
+  }
+  html.motion .theme-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.72) 6.5rem,
+      rgb(0 0 0 / 0.72) 8.5rem,
+      rgb(0 0 0 / 0.6) 12rem,
+      rgb(0 0 0 / 0.42) 15rem,
+      rgb(0 0 0 / 0.42) calc(100% - 7rem),
+      rgb(0 0 0 / 0.88)
+    );
+  }
+  html.motion .theme-fine::before {
+    top: -2rem;
+    background: rgb(0 0 0 / 0.86);
+    mask-image: linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 3.5rem), transparent);
+  }
+}
 /* The same in a window narrower than the desktop layout that is not taller than
    wide (768 to 1023 px: a half-screen browser window, a small tablet on its
    side). The live scene's macro stands at the right there, nearer the middle
@@ -609,6 +679,24 @@ html:not(.motion) .reading-progress {
 @media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (aspect-ratio > 9/10) and (max-aspect-ratio: 1699/1000) {
   html.motion .theme-fine::before {
     right: -100vw;
+  }
+}
+/* A tablet held upright, over the live scene only (its still is dark enough): the
+   macro's lower lines come up behind the second column. The clauses end near the
+   stage's foot, so the fade under them is shorter. */
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) and (max-aspect-ratio: 9/10) {
+  html.motion .theme-fine {
+    position: relative;
+    isolation: isolate;
+  }
+  html.motion .theme-fine::before {
+    content: '';
+    position: absolute;
+    inset: -3.5rem -100vw -1.5rem calc(-1 * clamp(1.25rem, 4vw, 3.5rem));
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(0 0 0 / 0.66);
+    mask-image: linear-gradient(to bottom, transparent, #000 3.5rem, #000 calc(100% - 1.5rem), transparent);
   }
 }
 
@@ -643,13 +731,10 @@ html:not(.motion) .reading-progress {
     );
     mask-image: linear-gradient(to bottom, #000, transparent);
   }
-  /* Portrait tablets: the hero's text scrim is the wider one (see .hero-scrim). */
+  /* Portrait tablets: no text scrim under the floor (see .hero-scrim), so the floor alone. */
   @media (max-width: 1023.98px) and (max-aspect-ratio: 9/10) {
-    html.motion .hero-floor {
-      mask-image: linear-gradient(to right, #000, #000 58%, rgb(0 0 0 / 0.4) 80%, transparent 92%);
-    }
     html.motion .theme-head {
-      background: linear-gradient(to right, #000, #000 58%, rgb(0 0 0 / 0.58) 80%, rgb(0 0 0 / 0) 92%);
+      background: linear-gradient(to right, #000, #000 40%, rgb(0 0 0 / 0.4) 58%, rgb(0 0 0 / 0) 72%);
     }
   }
   /* When the stage scrolls out, its scrims (clipped by the stage) would end in
@@ -1571,9 +1656,17 @@ html.reduce-motion {
 }
 /* The hero plate lines up with the viewport like the canvas (from under the header). */
 #main:has(> [data-scene-stills]) > [data-section='hero']::before {
-  top: calc(-1 * var(--header-h));
+  top: calc(-1 * var(--header-h) + var(--hero-still-drop, 0px));
   height: 100svh;
   mask-image: none;
+}
+/* Phones: the still is framed for a 390x844 screen. On a shorter one the headline ends lower in
+   the frame, so the still comes down with it (also in SceneStills.module.css) and the grille stays
+   under the letters. The header covers the strip this leaves at the top. */
+@media (max-width: 639.98px) and (max-aspect-ratio: 9/10) {
+  :root {
+    --hero-still-drop: clamp(0px, 187px - 22svh, 5rem);
+  }
 }
 /* Save-Data (set by SceneGate): the hero still only. */
 html.save-data #main:has(> [data-scene-stills]) > [data-section]:not([data-section='hero'])::before {

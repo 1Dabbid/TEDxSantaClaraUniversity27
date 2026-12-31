@@ -95,9 +95,9 @@ test.describe('static tier: the stills follow the live scene’s framing rule', 
       );
       if (w.stage === 'portrait') expect(stage.barrel[0], `${w.width}x${w.height}`).toBeLessThan(0.58);
       else expect(stage.barrel[0], `${w.width}x${w.height}`).toBeGreaterThan(0.6);
-      // The hero: the grille at the right beside the copy (landscape frame), or in the middle under it (portrait frame).
-      if (w.opening === 'portrait') expect(hero.head[0], `${w.width}x${w.height} hero`).toBeLessThan(0.56);
-      else expect(hero.head[0], `${w.width}x${w.height} hero`).toBeGreaterThan(0.6);
+      // The hero: the grille at the right beside the copy in both, in a tall window lower down (beside the tagline, under or beside the headline).
+      expect(hero.head[0], `${w.width}x${w.height} hero`).toBeGreaterThan(0.6);
+      if (w.opening === 'portrait') expect(hero.head[1], `${w.width}x${w.height} hero`).toBeGreaterThan(0.42);
     }
   });
 });
@@ -203,14 +203,38 @@ test.describe('narrow windows that are not taller than wide: the Theme clauses h
 
   for (const size of [
     { width: 1024, height: 768 },
-    { width: 768, height: 1024 },
     { width: 844, height: 390 },
   ]) {
-    test(`${size.width}x${size.height}: not there (the desktop layout, a tablet held upright, a phone on its side)`, async ({ page }) => {
+    test(`${size.width}x${size.height}: not there (the desktop layout, a phone on its side)`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('/');
       await settle(page, 300);
       expect(await page.locator('.theme-fine').evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+    });
+  }
+
+  // A tablet held upright: the live macro runs under the second column (3.9:1 without the scrim), its still does not.
+  for (const size of [
+    { width: 768, height: 1024 },
+    { width: 820, height: 1180 },
+  ]) {
+    test(`${size.width}x${size.height}: a tablet held upright has it over the live scene, not over the still`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await settle(page, 300);
+      const scrim = () =>
+        page.locator('.theme-fine').evaluate((el) => {
+          const s = getComputedStyle(el, '::before');
+          return { content: s.content, alpha: Number(/rgba\(0, 0, 0, ([\d.]+)\)/.exec(s.backgroundColor)?.[1] ?? 0) };
+        });
+      const live = await scrim();
+      expect(live.content).not.toBe('none');
+      expect(live.alpha).toBeGreaterThanOrEqual(0.6);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await settle(page, 300);
+      expect((await scrim()).content).toBe('none');
     });
   }
 });
