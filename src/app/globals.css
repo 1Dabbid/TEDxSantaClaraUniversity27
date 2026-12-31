@@ -128,8 +128,18 @@ html.lenis body {
     background: linear-gradient(to bottom, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 30%, rgb(0 0 0 / 0.76) 70%, rgb(0 0 0 / 0.88));
   }
   .scrim-left {
-    /* Dark where the text column is, opening up toward the right edge. */
-    background: linear-gradient(to right, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.45) 75%, rgb(0 0 0 / 0.15));
+    /* Dark where the text column is, opening up toward the right edge. The open side closes again
+       over the last lines, so the full-width veil that follows never starts as a bar (--seam: the
+       part of the box beyond the section's end, "Section seams" below). */
+    background:
+      linear-gradient(
+        to top,
+        rgb(0 0 0 / 0.6) var(--seam),
+        rgb(0 0 0 / 0.46) calc(var(--seam) + 5rem),
+        rgb(0 0 0 / 0.18) calc(var(--seam) + 12rem),
+        rgb(0 0 0 / 0) calc(var(--seam) + 18rem)
+      ),
+      linear-gradient(to right, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.45) 75%, rgb(0 0 0 / 0.15));
   }
   .scrim-solid {
     background: rgb(0 0 0 / 0.84);
@@ -138,6 +148,16 @@ html.lenis body {
   @media (max-width: 767.98px) {
     .scrim-left {
       background: linear-gradient(to bottom, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.88));
+    }
+  }
+  /* Tablets: Schedule above is veiled across the full width, so the open side stays closed until it is
+     behind the map card. Opening above the card, it was a lit strip between the two. */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .scrim-left {
+      background:
+        linear-gradient(to top, rgb(0 0 0 / 0.6) var(--seam), rgb(0 0 0 / 0.18) calc(var(--seam) + 12rem), rgb(0 0 0 / 0) calc(var(--seam) + 18rem)),
+        linear-gradient(to bottom, rgb(0 0 0 / 0.75) 10rem, rgb(0 0 0 / 0) 22rem),
+        linear-gradient(to right, rgb(0 0 0 / 0.92), rgb(0 0 0 / 0.78) 50%, rgb(0 0 0 / 0.45) 75%, rgb(0 0 0 / 0.15));
     }
   }
 
@@ -580,9 +600,18 @@ html:not(.motion) .reading-progress {
   display: none;
 }
 /* Readability behind the theme text. Not pinned (phones, short viewports) the
-   text runs the full width, so a moderate wash with a darker head and foot. */
+   text runs the full width, so a moderate wash with a darker head and foot.
+   The head starts at the black the hero's floor ends in, and the foot ends at
+   the density Speakers starts with, so neither edge shows as a line. */
 .theme-scrim {
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.76) 40%, rgb(0 0 0 / 0.8) 75%, rgb(0 0 0 / 0.88));
+  background: linear-gradient(
+    to bottom,
+    #000,
+    rgb(0 0 0 / 0.86) var(--seam),
+    rgb(0 0 0 / 0.76) 40%,
+    rgb(0 0 0 / 0.8) 75%,
+    rgb(0 0 0 / 0.92)
+  );
 }
 .theme-scrim-stack {
   opacity: 0;
@@ -739,7 +768,8 @@ html:not(.motion) .reading-progress {
   }
   /* When the stage scrolls out, its scrims (clipped by the stage) would end in
      a hard horizontal edge over the scene. This tail continues their bottom-row
-     density below the runway and fades it out, under the Speakers section. */
+     density (.theme-scrim, pinned, below) under the runway and fades it out,
+     beneath the Speakers section. */
   html.motion .theme-runway::after {
     content: '';
     position: absolute;
@@ -750,11 +780,14 @@ html:not(.motion) .reading-progress {
     pointer-events: none;
     background: linear-gradient(
       to right,
-      rgb(0 0 0 / 0.92),
-      rgb(0 0 0 / 0.88) 50%,
-      rgb(0 0 0 / 0.55) 75%,
-      rgb(0 0 0 / 0.2) 90%,
-      rgb(0 0 0 / 0)
+      rgb(0 0 0 / 0.96),
+      rgb(0 0 0 / 0.95) 32%,
+      rgb(0 0 0 / 0.9) 50%,
+      rgb(0 0 0 / 0.86) 65%,
+      rgb(0 0 0 / 0.82) 68%,
+      rgb(0 0 0 / 0.63) 75%,
+      rgb(0 0 0 / 0.21) 90%,
+      rgb(0 0 0 / 0) 98%
     );
     mask-image: linear-gradient(to bottom, #000, transparent);
   }
@@ -935,9 +968,11 @@ html:not(.motion) .reading-progress {
 /* Static (reduced motion, the Reduce motion switch, no JS): no stage, but the
    section's still is a plate behind its top (Scene stills, below). A veil from
    the top keeps the intro line AA where the spotlight cone falls behind it on
-   phones (#b8b8b8 measured 4.1:1 there without it). */
+   phones (#b8b8b8 measured 4.1:1 there without it). It starts as dark as the
+   theme above ends. */
 html:not(.motion) .speakers-scrim {
   background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.79), rgb(0 0 0 / 0) var(--seam)),
     radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 100%),
     linear-gradient(to bottom, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.52) 45%, rgb(0 0 0 / 0) 90%);
 }
@@ -976,11 +1011,39 @@ html:not(.motion) .speakers-scrim {
     background:
       radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 45%, rgb(0 0 0 / 0) 100%),
       linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 34%);
+    /* The theme's tail hands over to it; pinned, this strip is behind the header. */
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--header-h));
+  }
+  /* The stage clips its floor at the section's end. This carries it on into Schedule, whose right side
+     is open, and lets it go slowly: a short fade there is a visible edge across the lit wall. */
+  html.motion .speakers-runway::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    bottom: auto;
+    height: 50vh;
+    mask-image: none;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0.55),
+      rgb(0 0 0 / 0.5) 15%,
+      rgb(0 0 0 / 0.38) 38%,
+      rgb(0 0 0 / 0.18) 64%,
+      rgb(0 0 0 / 0.05) 85%,
+      rgb(0 0 0 / 0)
+    );
   }
   /* The "to be announced" panel is dark glass and stops short of the microphone: no floor under it,
      which crossed the lit curtain as a dark band while the stage scrolls away. */
   html.motion .speakers-runway--tba .speakers-scrim {
     background: radial-gradient(ellipse 66% 58% at 16% 20%, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 45%, rgb(0 0 0 / 0) 100%);
+  }
+  /* So nothing to carry on into Schedule either. */
+  html.motion .speakers-runway--tba::after {
+    background: none;
   }
   html.motion .speakers-head-inner {
     padding-top: calc(var(--header-h) + 2.5rem);
@@ -1061,11 +1124,78 @@ html:not(.motion) .speakers-scrim {
       rgb(0 0 0 / 0.86)
     );
   }
+  /* Its foot scrim runs on under the list and fades there: cut off, it was a hard line across the wall. */
+  html.motion .speakers-head-inner::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 16rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.6) 35%, rgb(0 0 0 / 0.22) 70%, rgb(0 0 0 / 0));
+  }
+  html.motion .speakers-strip {
+    position: relative;
+  }
   html.motion .speakers-meta {
     margin-top: auto;
   }
   html.motion .speakers-track {
     margin-top: 0;
+  }
+}
+/* Wide but short windows: the block's own scrim reaches the screen edges, not only the shell's width. */
+@media (min-width: 88rem) and (max-height: 43.99rem) {
+  html.motion .speakers-head-inner {
+    max-width: none;
+    padding-inline: calc((100% - 88rem) / 2 + 3.5rem);
+  }
+}
+/* Where the speakers are a plain list (all but the pinned stage), the bare picture under the last card
+   would stand out as a lit bar above Schedule's scrim: the light goes down behind the list already.
+   Shaped like .schedule-scrim: the full width, or on wide screens its left column only. */
+.speakers-runway::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(-1 * var(--seam));
+  height: calc(24rem + var(--seam));
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(0 0 0 / 0.84);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0 / 0.36) 9rem,
+    rgb(0 0 0 / 0.78) 18rem,
+    var(--seam-out)
+  );
+}
+@media (min-width: 1024px) {
+  .speakers-runway::after {
+    background: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.88),
+      rgb(0 0 0 / 0.82) 42%,
+      rgb(0 0 0 / 0.35) 50%,
+      rgb(0 0 0 / 0) 58%
+    );
+  }
+}
+/* Tablets under a pinned theme: the theme ends open on its right side, so this scrim comes in from
+   nothing behind the header instead of starting as a bar. */
+@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 44rem) {
+  html.motion .speakers-head-inner {
+    background: linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0),
+      rgb(0 0 0 / 0.92) var(--header-h),
+      rgb(0 0 0 / 0.72) 30%,
+      rgb(0 0 0 / 0) 46%,
+      rgb(0 0 0 / 0) 60%,
+      rgb(0 0 0 / 0.8) 80%,
+      rgb(0 0 0 / 0.86)
+    );
   }
 }
 
@@ -1652,7 +1782,8 @@ html.reduce-motion {
   z-index: -20;
   pointer-events: none;
   background: var(--fp-plate) center var(--fp-plate-y, center) / cover no-repeat;
-  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  /* In from black like the section's scrim (Section seams, below), out again before the plate ends. */
+  mask-image: linear-gradient(to bottom, transparent, #000 calc(1.5 * var(--seam)), #000 62%, transparent);
 }
 /* The hero plate lines up with the viewport like the canvas (from under the header). */
 #main:has(> [data-scene-stills]) > [data-section='hero']::before {
@@ -1678,18 +1809,33 @@ html.save-data #main:has(> [data-scene-stills]) > [data-section]:not([data-secti
   }
 }
 
-/* Section scrims meet at section edges with different strengths (a strong
-   left-hand column over a weak right-hand side, say), which drew hard
-   horizontal seams across the stills and the live scene. Feathered to nothing
-   over the outer 5rem, inside every section's 6rem padding, so neighbouring
-   scrims hand over through the bare frame instead of a step. */
+/* Section seams. Neighbouring scrims have different shapes (a strong left-hand
+   column over a weak right-hand side, say). Butted together they draw a hard
+   line across the scene; both faded out at the edge, they leave a bright bar of
+   bare scene between them. So every scrim runs on --seam past its section's end
+   and fades out there, while the next one fades in over the same stretch (inside
+   that section's top padding, before its first line). The two curves are the
+   halves of one geometric blend, (1 - 0.85)^t: the light that gets through both
+   goes evenly from the one to the other, never above either. */
+:root {
+  --seam: 6rem;
+  --seam-in:
+    transparent, rgb(0 0 0 / 0.44) calc(0.25 * var(--seam)), rgb(0 0 0 / 0.72) calc(0.5 * var(--seam)),
+    rgb(0 0 0 / 0.89) calc(0.75 * var(--seam)), #000 var(--seam);
+  --seam-out:
+    #000 calc(100% - var(--seam)), rgb(0 0 0 / 0.89) calc(100% - 0.75 * var(--seam)),
+    rgb(0 0 0 / 0.72) calc(100% - 0.5 * var(--seam)), rgb(0 0 0 / 0.44) calc(100% - 0.25 * var(--seam)), transparent;
+}
+@media (min-width: 640px) {
+  :root {
+    --seam: 8rem;
+  }
+}
 .scrim-y,
 .scrim-left,
 .schedule-scrim {
-  mask-image: linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
-}
-.speakers-scrim {
-  mask-image: linear-gradient(to top, transparent, #000 5rem);
+  bottom: calc(-1 * var(--seam));
+  mask-image: linear-gradient(to bottom, var(--seam-in), var(--seam-out));
 }
 
 /* Tickets: the copy keeps the full veil; the seat counter below it sits over
@@ -1698,14 +1844,21 @@ html.save-data #main:has(> [data-scene-stills]) > [data-section]:not([data-secti
    stay well above their contrast targets over the dim seats. */
 .tickets-scrim-copy {
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.76) 30%);
-  mask-image: linear-gradient(to bottom, transparent, #000 5rem);
+  mask-image: linear-gradient(to bottom, var(--seam-in));
 }
+/* Runs on under the partner band, whose black fades in over its first 6rem. */
 .tickets-scrim-room {
+  bottom: -6rem;
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.76) 70%, rgb(0 0 0 / 0.88));
-  mask-image: linear-gradient(to top, transparent, #000 5rem);
 }
 html.motion .tickets-scrim-room {
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.76), rgb(0 0 0 / 0.4) 6rem, rgb(0 0 0 / 0.4) calc(100% - 12rem), rgb(0 0 0 / 0.8));
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.76),
+    rgb(0 0 0 / 0.4) 6rem,
+    rgb(0 0 0 / 0.4) calc(100% - 18rem),
+    rgb(0 0 0 / 0.8) calc(100% - 6rem)
+  );
 }
 
 /* ------------------------------------------------------------------------- *

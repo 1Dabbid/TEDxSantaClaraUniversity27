@@ -13,7 +13,8 @@ import { NO_WEBGL_KEY, REDUCE_MOTION_CLASS, REDUCE_MOTION_KEY, SCENE_LIKELY_CLAS
  * - `low`: canvas with reduced DPR and cheaper effects. Phones and tablets
  *   (touch-only pointer), small viewports, clearly weak hardware (≤ 2 cores or
  *   ≤ 2 GB, or 4 cores *and* 4 GB together), or a known weak GPU.
- * - `high`: everything on. A 4-core laptop with a real GPU and a mouse is high.
+ * - `high`: everything on. A 4-core laptop with a real GPU and a mouse is high;
+ *   with an ordinary built-in one it starts at a lower resolution (gpuModest).
  *
  * Separately, `sceneEnabled()` is false when WebGL only runs on a software
  * rasterizer (SwiftShader, llvmpipe, Microsoft Basic Render Driver, or the
@@ -54,13 +55,13 @@ type NavigatorExtras = Navigator & {
   };
 };
 
-type GpuInfo = { webgl: boolean; software: boolean; weak: boolean; renderer: string };
+type GpuInfo = { webgl: boolean; software: boolean; weak: boolean; modest: boolean; renderer: string };
 
 let cached: Quality | null = null;
 let cachedScene = false;
 let gpu: GpuInfo | null = null;
-const ASSUMED_GPU: GpuInfo = { webgl: true, software: false, weak: false, renderer: '' };
-const NO_GPU: GpuInfo = { webgl: false, software: false, weak: false, renderer: '' };
+const ASSUMED_GPU: GpuInfo = { webgl: true, software: false, weak: false, modest: false, renderer: '' };
+const NO_GPU: GpuInfo = { webgl: false, software: false, weak: false, modest: false, renderer: '' };
 
 // The probe of an earlier visit found no WebGL: until this visit's probe has run, assume the
 // same (the boot script in SiteShell reads the same note and leaves `html.motion` off).
@@ -103,9 +104,22 @@ function readUserReduce(): boolean {
 
 // Software rasterizers: WebGL "works" but every frame is drawn on the CPU.
 const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen|lavapipe/i;
-// GPUs that run the scene, but only at reduced DPR and effects.
+// GPUs that run the scene, but only at reduced DPR and effects. Intel: everything called "HD Graphics"
+// (or with a four-digit number) before the 520 generation, and the small HD/UHD 500, 505, 510, 600,
+// 605 and 610 of netbooks and Chromebooks.
 const WEAK_GPU =
-  /intel\(r\) hd graphics(?! [5-6]\d\d\b)|intel hd graphics(?! [5-6]\d\d\b)|gma \d|mali-(?:[2-4]\d\d|t\d+|g[357][12]\b)|adreno \(tm\) [2-5]\d\d|powervr|sgx|videocore|geforce (?:[2-9]\d\d|gt \d{3})m?\b|radeon (?:hd|r[579] m?\d)/i;
+  /intel(?:\(r\))? hd graphics(?! p?(?:5(?:[2-9]\d|15)|6(?:[2-9]\d|15))\b)|uhd graphics 6(?:0\d|10)\b|gma \d|mali-(?:[2-4]\d\d|t\d+|g[357][12]\b)|adreno \(tm\) [2-5]\d\d|powervr|sgx|videocore|geforce (?:[2-9]\d\d|gt \d{3})m?\b|radeon (?:hd|r[579] m?\d)/i;
+// The built-in GPU of most ordinary laptops since 2015 (Intel HD 520 to 630, UHD, Iris before Xe). It
+// has the high tier's features but not its pixels: it keeps the full look and starts a step down
+// in resolution (gpuModest, src/scene/governor.ts) instead of stuttering through the first seconds.
+const MODEST_GPU = /intel.*(?:\bu?hd graphics|\biris(?!.*\bxe\b))/i;
+
+/** How much a GPU can take, from its WebGL renderer string (exported for the tests). */
+export function gpuClass(renderer: string): 'software' | 'weak' | 'modest' | 'fast' {
+  if (SOFTWARE_GPU.test(renderer)) return 'software';
+  if (WEAK_GPU.test(renderer)) return 'weak';
+  return MODEST_GPU.test(renderer) ? 'modest' : 'fast';
+}
 
 function readOverride(): Quality | null {
   if (override !== undefined) return override;
@@ -125,7 +139,7 @@ function readOverride(): Quality | null {
  */
 function probeGpu(): GpuInfo {
   if (gpu) return gpu;
-  gpu = { webgl: false, software: false, weak: false, renderer: '' };
+  gpu = { webgl: false, software: false, weak: false, modest: false, renderer: '' };
   try {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -151,12 +165,8 @@ function probeGpu(): GpuInfo {
         const ext = gl.getExtension('WEBGL_debug_renderer_info');
         if (ext) renderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? renderer);
       }
-      gpu = {
-        webgl: true,
-        software: caveat || SOFTWARE_GPU.test(renderer),
-        weak: WEAK_GPU.test(renderer),
-        renderer,
-      };
+      const cls = gpuClass(renderer);
+      gpu = { webgl: true, software: caveat || cls === 'software', weak: cls === 'weak', modest: cls === 'modest', renderer };
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch {
@@ -238,6 +248,15 @@ function scheduleProbe() {
 /** The renderer string the tier was based on (diagnostics only; '' before the first probe or on the server). */
 export function gpuRenderer(): string {
   return gpu?.renderer ?? '';
+}
+
+/**
+ * True for a built-in GPU that should start the high tier at a lower resolution. Never under a
+ * forced `?quality=` or `?perf=off`: those show the scene exactly as asked (the stills script).
+ */
+export function gpuModest(): boolean {
+  if (!gpu?.modest || readOverride()) return false;
+  return !/[?&]perf=off\b/.test(window.location.search);
 }
 
 function recompute() {
