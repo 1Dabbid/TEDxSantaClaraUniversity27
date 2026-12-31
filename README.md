@@ -45,7 +45,7 @@ src/
   app/(site)/           the public pages, under the site chrome (components/SiteShell.tsx): /, /partners,
                         /speakers, /speakers/[slug] (+ its opengraph-image.tsx), error.tsx (page error boundary)
   app/                  outside the group: /keystatic, /api/keystatic (no site chrome or CSS, so Keystatic's
-                        popovers paint above the form), sitemap.ts, robots.ts (noindex on Vercel previews), manifest.ts, icons (icon.svg,
+                        popovers paint above the form), sitemap.ts, robots.ts (noindex on Vercel previews), manifest.ts, calendar.ics (the "Add to calendar" file, lib/calendar.ts), icons (icon.svg,
                         favicon.ico, apple-icon.png; rasters from scripts/generate-icons.mjs),
                         opengraph-image.tsx (built at build time), not-found.tsx (renders SiteShell itself: a 404
                         is outside every route group), global-error.tsx (self-contained, root layout failures)

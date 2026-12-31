@@ -17,16 +17,17 @@ Before you start, read "Before you switch it on" at the end: Google Analytics se
 6. **Only for a different ID: add it in Vercel.** Open the project in Vercel, then **Settings > Environment Variables**. Key: `NEXT_PUBLIC_GA_MEASUREMENT_ID`. Value: the ID you copied. Under Environments tick **Production only** (untick Preview and Development). Choose **Save**.
 7. **Redeploy (only after step 6).** In Vercel open **Deployments**, find the newest Production deployment, open its **…** menu and choose **Redeploy**. The ID is read when the site is built, so nothing changes until this is done.
 8. **Check it.** Open the live site in a normal browser window, wait about ten seconds and click around. In Google Analytics open **Reports > Realtime**: you should see yourself within a minute. If you do not, see "If nothing shows up" below. Then click a section link in the site's menu on the home page: the page view count must not go up. If it does, step 4 was missed.
-9. **Optional, but worth five minutes: name the details so they appear in reports.** Under **Admin > Data display > Custom definitions > Create custom dimension**, add these four, typing the name in the last column exactly:
+9. **Optional, but worth five minutes: name the details so they appear in reports.** Under **Admin > Data display > Custom definitions > Create custom dimension**, add these five, typing the name in the last column exactly:
 
    | Dimension name (your choice) | Scope | Event parameter / User property |
    | --- | --- | --- |
    | Place on page | Event | `place` |
    | Ticket status | Event | `ticket_state` |
    | Home page section | Event | `section` |
+   | Calendar type | Event | `kind` |
    | Site version | User | `site_tier` |
 
-   Without this step the events are still counted; you just cannot split them by place, status, section or version in the standard reports. (Realtime shows the details either way.)
+   Without this step the events are still counted; you just cannot split them by place, status, section, calendar type or version in the standard reports. (Realtime shows the details either way.)
 
 ## What is measured
 
@@ -47,6 +48,7 @@ The site's own events:
 | `ticket_click` | Someone clicks a **Tickets**, **Get tickets** or **Go to checkout** button. | `place`: `header`, `hero`, `tickets` (the Tickets section), `closing_band` (the end of a topic page) or `page` (a speaker's page). `ticket_state`: `coming_soon`, `on_sale`, `sold_out` or `closed`, as set in the admin at the time. |
 | `newsletter_click` | Someone clicks a link to the mailing-list sign-up form. | `place`: `hero`, `speakers`, `tickets`, `newsletter` (the closing section), `footer`, `page`. |
 | `interest_form_click` | Someone clicks a link to the interest form. | `place`: `speakers`, `closing_band` (the Team page), `page`. |
+| `calendar_click` | Someone clicks an **Add to calendar** link. It counts the click, not whether they saved the entry. | `place`: `tickets` (the Tickets section) or `page` (the Schedule page). `kind`: `google` (Google Calendar) or `file` (the file for Apple Calendar, Outlook and others). |
 | `section_view` | On the home page, a visitor reaches a section and stays about a second. Once per section per visit. | `section`: `theme`, `speakers`, `schedule`, `venue`, `tickets`, `team`, `faq` or `newsletter`. |
 
 Every visitor also carries `site_tier`, the version of the site their device got: `motion_3d` (the full motion design with the live 3D scene), `motion_stills` (motion over still images), `static_stills` (the static design, for slow connections or devices without 3D) or `reduced_motion` (the visitor asked for less motion).
@@ -90,7 +92,7 @@ What the site already does to keep this modest: it loads nothing from Google for
 
 - The switch: `src/lib/analytics-id.ts` (valid ID, production build, not a Vercel preview). Without it the analytics code is not in the build at all: the pages and scripts are the same as before analytics existed (`next.config.ts` inlines `GA_MEASUREMENT_ID`, and `SiteShell` only imports the component inside that branch). `next.config.ts` adds the Google Analytics hosts to the public site's Content-Security-Policy only when it is on; the admin's policy never changes.
 - Loading, privacy rules, page views, click and section events: `src/components/Analytics.tsx` (rendered by `SiteShell` only when on). Event names and parameters are typed in `src/lib/analytics.ts`; send a new one with `track(name, params)`, which does nothing when analytics is off.
-- Click events need no attributes in the markup: a link is recognized by where it leads (the ticket, interest and mailing-list links from the admin) and placed by the landmark it sits in (`header`, `footer`, `[data-section]`, the closing band). The Tickets button is recognized by its `.btn` class and its `#tickets` target while tickets are not on sale.
+- Click events need no attributes in the markup: a link is recognized by where it leads (the ticket, interest and mailing-list links from the admin, the calendar links in `src/lib/calendar-links.ts`) and placed by the landmark it sits in (`header`, `footer`, `[data-section]`, the closing band). The Tickets button is recognized by its `.btn` class and its `#tickets` target while tickets are not on sale.
 - `gtag.js` is requested after `load`, after the 3D scene's first frames (`html.scene-live`, at most 8 s), at an idle moment. It is never in the HTML.
 - Tests: `tests/e2e/analytics-off.spec.ts` (normal build) and `tests/e2e/analytics-on.spec.ts` (a second build with the made-up ID `G-TEST000000`; requests to Google are answered inside the test and never sent).
 - Security note: the online admin keeps the editor's GitHub token in a cookie that script on this origin can read (docs/DEPLOY.md, security checklist). With analytics on, Google's `gtag.js` is such a script on the public pages. It is not loaded on `/keystatic`, but it shares the origin.

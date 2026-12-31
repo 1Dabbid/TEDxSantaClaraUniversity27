@@ -299,6 +299,8 @@ export type Settings = {
   themeTagline: string;
   themeStory: string;
   dateISO: string;
+  /** False when Event basics has no real date and `dateISO` is the built-in default (then no calendar entry is offered). */
+  dateValid: boolean;
   /** "Friday, April 23, 2027" */
   dateLong: string;
   /** "Fri, Apr 23, 2027" */
@@ -542,6 +544,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
     themeTagline: s.themeTagline,
     themeStory: s.themeStory,
     dateISO,
+    dateValid: rawDate === dateISO,
     dateLong: formatCalendarDate(dateISO, 'long'),
     dateMedium: formatCalendarDate(dateISO, 'medium'),
     dateShort: formatCalendarDate(dateISO, 'short'),

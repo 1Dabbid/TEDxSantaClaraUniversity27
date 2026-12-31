@@ -53,6 +53,8 @@ export type AnalyticsEvents = {
   interest_form_click: { place: Place };
   /** A link to the mailing-list sign-up form (hosted elsewhere) was clicked. */
   newsletter_click: { place: Place };
+  /** An "Add to calendar" link was clicked: Google Calendar, or the calendar file (Apple, Outlook). */
+  calendar_click: { place: Place; kind: 'google' | 'file' };
   /** A home-page section was on screen for about a second; once per section per visit. */
   section_view: { section: Exclude<Place, 'header' | 'footer' | 'closing_band' | 'page' | 'hero'> };
 };

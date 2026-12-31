@@ -91,6 +91,8 @@ Doors, talks and end time for the whole evening are in **The event > Event basic
 
 **Note about the times (optional)**, also in **Event basics**: one sentence shown wherever the times appear (the Schedule section and /schedule, the Venue section and /venue). In 2027 it says "Times are approximate and may shift slightly. The full running order follows once speakers are confirmed." Shorten it once the running order is final, and empty it once the times are firm. The FAQ answer "When and where" follows these fields by itself: it is written with `{doorsTime}`, `{talksTime}`, `{endTime}` and `{timesNote}` (see "Edit the FAQ").
 
+**Add to calendar** (on /schedule, and in the Tickets section until tickets can be bought) also follows these fields by itself: the theme name, the date, the three times and the venue. The entry runs from **Doors open at** to **Event ends at**; while no time is set it is an all-day entry, and it says "Times are approximate" for as long as **Note about the times** is filled in. **Entries people have already saved do not change when you change the date or a time.** If either changes after the links have been live, tell people: an email to the mailing list, and to ticket holders once there are any.
+
 ### Put tickets on sale
 
 1. **The event > Tickets & speaker applications**.
