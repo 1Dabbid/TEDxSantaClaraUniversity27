@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Shape } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** A profile point: [radius, y, sharp?]. A sharp point gets a hard crease (split normals). */
@@ -131,6 +132,32 @@ export function machinedLathe(profile: readonly ProfilePoint[], segments: number
   return g;
 }
 
+/** Profile of a turned part from [radius, y] corners, each corner rounded off by its own radius (third value; 0 or none = sharp). */
+export function roundedProfile(corners: readonly (readonly [number, number, number?])[], steps = 4): ProfilePoint[] {
+  const out: ProfilePoint[] = [];
+  corners.forEach(([r, y, round = 0], i) => {
+    const a = corners[i - 1];
+    const b = corners[i + 1];
+    if (!a || !b || round <= 0) {
+      out.push([r, y, true]);
+      return;
+    }
+    const la = Math.hypot(a[0] - r, a[1] - y);
+    const lb = Math.hypot(b[0] - r, b[1] - y);
+    const t = Math.min(round, la * 0.49, lb * 0.49);
+    const p0 = [r + ((a[0] - r) / la) * t, y + ((a[1] - y) / la) * t];
+    const p1 = [r + ((b[0] - r) / lb) * t, y + ((b[1] - y) / lb) * t];
+    // Smooth normals through the bend (a quadratic arc), flat on either side of it.
+    for (let k = 0; k <= steps; k++) {
+      const u = k / steps;
+      const w = (1 - u) * (1 - u);
+      const v = 2 * u * (1 - u);
+      out.push([Math.max(0, w * p0[0] + v * r + u * u * p1[0]), w * p0[1] + v * y + u * u * p1[1]]);
+    }
+  });
+  return out;
+}
+
 /** Append a smooth arc of profile points (centre cr, cy; radius R; angles in radians from +r axis). */
 export function arcPoints(cr: number, cy: number, R: number, a0: number, a1: number, steps: number): ProfilePoint[] {
   const out: ProfilePoint[] = [];
@@ -167,6 +194,27 @@ export function roundedBox(w: number, h: number, d: number, r: number, curveSegm
   });
   g.translate(0, 0, -(d - 2 * r) / 2);
   g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Cast block, centred at the origin: every edge and corner rounded with smooth normals, and its section
+ * (YZ) growing from `from` at the -X end to `to` at the +X end, so an arm can flare into what it meets.
+ */
+export function castBlock(w: number, h: number, d: number, r: number, steps: number, from = 1, to = 1): BufferGeometry {
+  const g = new RoundedBoxGeometry(w, h, d, steps, r);
+  const p = g.attributes.position;
+  const n = g.attributes.normal;
+  const slope = (to - from) / w;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const [ny, nz] = [n.getY(i), n.getZ(i)];
+    const s = (from + to) / 2 + slope * x;
+    p.setXYZ(i, x, y * s, z * s);
+    const nx = n.getX(i) - (slope / s) * (y * ny + z * nz);
+    const l = Math.hypot(nx, ny / s, nz / s) || 1;
+    n.setXYZ(i, nx / l, ny / s / l, nz / s / l);
+  }
   return g;
 }
 
