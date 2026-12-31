@@ -761,7 +761,7 @@ export function createHardwareMaterial() {
       totalEmissiveRadiance += SPOT_WARM * spotRim(normal, 0.45) * 4.0;`,
     // The base lies flat and mirrors every softbox above it: held down, or it turns into a pale disc.
     outBody: `
-      if (vWorld.y < 0.075) gl_FragColor.rgb = mix(totalEmissiveRadiance, gl_FragColor.rgb, 0.3);`,
+      if (vWorld.y < 0.075) gl_FragColor.rgb = mix(totalEmissiveRadiance, gl_FragColor.rgb, 0.2);`,
   });
   return m;
 }
